@@ -1,0 +1,98 @@
+# Vendor model retirement dates and list prices, copied by hand from each vendor's own pages.
+# Re-check these pages every month: they change, and the monthly report reads this file.
+# Text models an office assistant might use only (audio, image and realtime models left out).
+
+checked_on = "2026-12-04"
+
+[[notice]]
+vendor = "OpenAI"
+policy = "At least 6 months for generally available models; preview models can go on about 2 weeks' notice"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[notice]]
+vendor = "Anthropic"
+policy = "At least 60 days' notice before a publicly released model is retired"
+source = "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+
+[[notice]]
+vendor = "Google"
+policy = "No minimum stated; shutdown dates are given with advance notice"
+source = "https://aistudio.google.com/docs/deprecations"
+
+[[retirement]]
+vendor = "OpenAI"
+model = "gpt-5-mini"
+retires = "2026-12-11"
+replacement = "gpt-6.1-terra"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[retirement]]
+vendor = "OpenAI"
+model = "gpt-5-nano"
+retires = "2026-12-11"
+replacement = "gpt-6-luna"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[retirement]]
+vendor = "OpenAI"
+model = "gpt-4o-mini-2024-07-18"
+retires = "2027-01-14"
+replacement = "gpt-6-luna"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[retirement]]
+vendor = "OpenAI"
+model = "gpt-4.1-mini-2025-04-14"
+retires = "2027-01-14"
+replacement = "gpt-6-luna"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[retirement]]
+vendor = "OpenAI"
+model = "gpt-5.4-nano"
+retires = "2027-04-01"
+replacement = "gpt-6-luna"
+source = "https://developers.openai.com/api/docs/deprecations"
+
+[[retirement]]
+vendor = "Anthropic"
+model = "claude-opus-4-5"
+retires = "2027-01-22"
+replacement = "claude-opus-5-5"
+source = "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+
+[[retirement]]
+vendor = "Google"
+model = "gemini-2.5-flash"
+retires = "2026-12-01"
+replacement = "gemini-3.5-flash-lite (requests are re-routed automatically)"
+source = "https://aistudio.google.com/docs/deprecations"
+
+[[retirement]]
+vendor = "Google"
+model = "gemini-3.1-flash-lite"
+retires = "2027-05-07"
+replacement = "gemini-3.5-flash-lite"
+source = "https://aistudio.google.com/docs/deprecations"
+
+# List prices, US dollars per million tokens, standard tier.
+[[price]]
+vendor = "OpenAI"
+model = "gpt-6-luna"
+input = 0.10
+output = 0.50
+source = "https://developers.openai.com/api/docs/pricing"
+
+[[price]]
+vendor = "Anthropic"
+model = "claude-haiku-5-5"
+input = 0.10
+output = 0.50
+source = "https://platform.claude.com/docs/en/about-claude/pricing"
+
+[[price]]
+vendor = "Google"
+model = "gemini-3.5-flash-lite"
+input = 0.30
+output = 2.50
+source = "https://aistudio.google.com/docs/pricing"

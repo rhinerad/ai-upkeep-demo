@@ -1,0 +1,73 @@
+### Task Instruction for Assistant
+
+**Input Format:**
+You will be provided with a text document that is either an invoice or a work order from a plumbing or HVAC company. The document will include the following types of information:
+
+- Company name and contact details (e.g., phone, license number)
+- Document type indicator (e.g., "INVOICE" or "WORK ORDER")
+- Document-specific identifiers such as:
+  - Invoice number (e.g., "Invoice #", "Invoice #: INV-XXXXX", "Inv #", "Inv #: 12345")
+  - Work order number (e.g., "Job #", "Job #: WO-XXXXX", "W.O. No.", "W.O. No.: 67890")
+  - Customer PO number (e.g., "Customer PO:", "PO #", "PO: PO-XXXXX")
+- Date fields (e.g., "Date:", "Service Date:", "Due Date:", "Issued:", "Order Date:", "Date: 2026-05-12", "04/05/2026", "Apr 09, 2026")
+- Customer information:
+  - Customer name (e.g., "Sold To:", "Customer:", "Bill To:", "Sold To: John Doe")
+  - Service address (e.g., "Work Location:", "Job Site:", "Service Address:", "Job Address:")
+- Line items or services provided:
+  - Description of work/service
+  - Quantity (Qty), rate, and amount
+- Summary totals:
+  - Subtotal (e.g., "Subtotal", "Subtotal $123.45")
+  - Sales tax (with tax rate, e.g., "Sales Tax (7.25%)", "Tax (exempt)", "Tax (exempt) $0.00")
+  - Invoice total or total (e.g., "Invoice Total", "Total", "Total $654.32")
+- Special notes or exemptions (e.g., "Tax (exempt)", "Previous Balance", "Payment Received", "Balance Due")
+
+---
+
+**Task Description:**
+You are to extract and organize the key information from the provided document into a structured data row with the following specific fields:
+
+1. **doc_type** – Must be either "invoice" or "work_order", determined by the document header (e.g., "INVOICE" or "WORK ORDER")
+2. **document_number** – Extracted from fields such as "Invoice #", "Job #", "Invoice #: INV-XXXXX", or "Job #: WO-XXXXX"
+3. **date** – Extracted from the "Date:" field, "Order Date:", "Issued:", or similar fields, and formatted as "YYYY-MM-DD"
+4. **customer_name** – Extracted from "Sold To:", "Customer:", "Bill To:", or similar fields
+5. **service_address** – Extracted from "Work Location:", "Job Site:", "Service Address:", or similar fields. Combine street, city, state, and ZIP code into one string.
+6. **po_number** – Extracted from "Customer PO:", "PO #", or similar fields. If not present, leave it blank.
+7. **subtotal** – Extracted from the "Subtotal" line, including the dollar amount (e.g., "$1,480.72")
+8. **tax** – Extracted from the tax line, including the tax amount and rate (e.g., "$44.35" or "Tax (exempt) $0.00")
+9. **total** – Extracted from the "Invoice Total" or "Total" line, including the dollar amount (e.g., "$654.32")
+
+---
+
+**Domain-Specific Factual Knowledge to Include:**
+
+- **Document Type Identification:**
+  - Look for explicit text like "INVOICE" or "WORK ORDER" at the top of the document.
+  - For "invoice" documents, expect fields like "Invoice #:...", "Subtotal", "Sales Tax", and "Invoice Total"
+  - For "work_order" documents, expect fields like "Job #:...", "Service Date", "Order Date", and may include "Customer PO:"
+
+- **Date Format:**
+  - Dates may be in various formats (e.g., "04/14/2026", "Feb 11, 2026", "2026-05-12", "Apr 09, 2026")
+  - Normalize all dates to "YYYY-MM-DD" format. If there are multiple dates (e.g., "Order Date" and "Service Date"), use the "Order Date" or "Date:" field for the `date` field.
+
+- **Address Format:**
+  - Combine street address, city, state, and ZIP code into a single string. Example: "123 Main St, City, ST 12345"
+
+- **Tax Handling:**
+  - If the tax rate is stated (e.g., "Sales Tax (7.25%)"), include the amount (e.g., "$44.35")
+  - If tax is exempt (e.g., "Tax (exempt) $0.00"), include that explicitly
+
+- **Field Handling:**
+  - If a field is not present, leave it blank (e.g., "po_number" if not mentioned)
+  - Ensure the **total** field reflects the "Invoice Total" or "Total" and **not** "Balance Due" or "Previous Balance"
+
+---
+
+**Strategy for Generalization:**
+- Use pattern matching to identify document type, field headers, and key values
+- Normalize date and monetary fields to a standard format
+- Use context clues (e.g., "Job #" implies a work_order) even when not explicitly labeled
+- If a field is missing or ambiguous, leave it blank rather than making an assumption
+- Ensure consistency in data extraction across different document formats and layouts
+- Use the **"date"** field as specified by the document, typically the "Order Date" or "Date:" field, **not** "Service Date" or "Due Date"
+- Use the **"total"** field as specified by the "Invoice Total" or "Total" line, **not** "Balance Due" or "Payment Received"

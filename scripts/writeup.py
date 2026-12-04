@@ -129,7 +129,12 @@ def main():
             "run: not good enough. Because of it, the rule \"an adjusted prompt must pass the gates on the practice "
             "items before it may be run on the test set\" was added to the fix step before the fix step ran. The "
             "rule only decides whether to spend a test run; it cannot make a result look better.",
-            "- Smoke tests of the harness itself also ran on practice items outside this history.", ""]
+            "- Smoke tests of the harness itself also ran on practice items outside this history.",
+            "- The first cloud comparison run (Claude Haiku 5.5 through Claude Code) was thrown away: a bug in this "
+            "repo cut the instructions down to their first line on Windows, so the model never saw the office rules. "
+            "It was fixed (the instructions now go in a file). A second run was also thrown away because the Claude "
+            "subscription hit its usage limit part-way, so most calls returned errors instead of answers; the "
+            "comparison now refuses to save a run with failed calls. Only the complete third run is kept.", ""]
     (config.DOCS / "retirement-drill.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
     print("wrote docs/retirement-drill.md")
 

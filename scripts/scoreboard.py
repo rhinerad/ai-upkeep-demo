@@ -132,17 +132,39 @@ def local_vs_cloud(fx, runs, board):
         f"${live_runs[j]['local_cost_per_1000']:.2f}" for j in live_runs) + " |")
     board["local_vs_cloud"] = {j: {"no_correction": r["scores"]["no_correction"], "seconds": r["seconds_per_item"],
                                    "local_per_1000": r["local_cost_per_1000"]} for j, r in live_runs.items()}
+    cc_path = config.RESULTS / "drill" / "cloud_compare.json"
+    cc = json.loads(cc_path.read_text(encoding="utf-8")) if cc_path.exists() else None
+    if cc:
+        name = cc["model"].split("/", 1)[1]
+        out.append(f"| Cloud {name}, same prompts: share needing no correction (measured) | " + " | ".join(
+            f"{cc['jobs'][j]['scores']['no_correction']:g}%" + ("" if cc["jobs"][j]["passed"] else " (fails a gate)")
+            for j in live_runs) + " |")
+        out.append(f"| Cloud {name}: seconds per item (measured, through Claude Code) | " + " | ".join(
+            f"{cc['jobs'][j]['seconds_per_item']:.1f}" for j in live_runs) + " |")
+        out.append(f"| Cloud {name}: cost per 1,000 items (measured tokens at list price) | " + " | ".join(
+            f"${cc['jobs'][j]['cost_per_1000']:.2f}" for j in live_runs) + " |")
+        for j in live_runs:
+            board["local_vs_cloud"][j]["cloud_measured"] = {
+                "model": name, "no_correction": cc["jobs"][j]["scores"]["no_correction"],
+                "passed_gates": cc["jobs"][j]["passed"], "seconds": cc["jobs"][j]["seconds_per_item"],
+                "per_1000": cc["jobs"][j]["cost_per_1000"]}
     for p in cloud:
+        if cc and p["model"] == cc["model"].split("/", 1)[1]:
+            continue
         cells = []
         for j, r in live_runs.items():
             c = (r["tokens_in_per_item"] * p["input"] + r["tokens_out_per_item"] * p["output"]) / 1e6 * 1000
             cells.append(f"${c:.2f}")
             board["local_vs_cloud"][j][f"cloud_{p['model']}_per_1000"] = round(c, 3)
-        out.append(f"| Cloud {p['model']}: cost per 1,000 items (estimate at list price) | " + " | ".join(cells) + " |")
-    out.append("| Cloud: share needing no correction | " + " | ".join("not measured" for _ in live_runs) + " |")
-    out.append("\nThe local option's real cost is the hardware and its upkeep, not electricity. The cloud accuracy "
-               "is not measured because the cloud drill has not been run (it needs an API key and an OK to spend; "
-               "estimated cost in `results/cloud_estimate.json`).")
+        out.append(f"| Cloud {p['model']}: cost per 1,000 items (estimate at list price, not run) | "
+                   + " | ".join(cells) + " |")
+    note = ("\nThe local option's real cost is the hardware and its upkeep, not electricity. ")
+    if cc:
+        note += (f"The cloud row was run through the Claude Code CLI in print mode (`claude -p`) on a Claude "
+                 f"subscription, not the raw API; its cost is the measured token count priced at the vendor's list "
+                 f"price, including about 1,400 tokens of Claude Code overhead per call. Its seconds include starting "
+                 f"Claude Code for each item. The other cloud models were not run.")
+    out.append(note)
     return out
 
 
@@ -187,6 +209,16 @@ def findings(base, sw, fx, board, month):
             out.append(f"**The fix that passed: a different model, {', '.join(models)}, with the original prompts.** "
                        f"It is better than the retired model on every gate, and slower on an ordinary processor: "
                        + "; ".join(parts) + ".")
+        ccp = config.RESULTS / "drill" / "cloud_compare.json"
+        if ccp.exists():
+            cc = json.loads(ccp.read_text(encoding="utf-8"))
+            parts = "; ".join(f"{TASKS[j].ITEM}s needing no correction {v['scores']['no_correction']:g}%, "
+                              f"${v['cost_per_1000']:.2f} per 1,000" for j, v in cc["jobs"].items())
+            out.append(f"**The cloud option, for comparison: {cc['model'].split('/', 1)[1]} with the same prompts "
+                       f"{'passed every gate' if all(v['passed'] for v in cc['jobs'].values()) else 'failed a gate'}** "
+                       f"({parts}, run through Claude Code rather than the raw API). On these tests the cloud model "
+                       f"scored higher and answered faster than the local setup on a processor; the local option's "
+                       f"case is that the email and documents never leave the building.")
         if fx.get("passed") and board.get("minutes_swap_to_fixed") is not None:
             out.append(f"**From swap to a fixed setup in service: {board['minutes_swap_to_fixed']:.0f} minutes**, "
                        f"including the diagnosis on training items, the prompt adjustment that did not pass, and the "
@@ -256,16 +288,21 @@ def site_card(board, month):
         mins = board["minutes_swap_to_detection"]
         est = board["month_estimate"]
         total = sum(v["extra_items_needing_correction"] for v in est.values())
-        headline = (f"A model swap that would have put about {total:,} more items a month in front of staff for "
-                    f"correction (estimate at a sample office's volume) was caught in {mins:g} minutes, before anyone "
-                    f"saw it")
+        headline, label = f"{mins:g} minutes", "from model swap to the automatic check flagging it, before any staff saw it"
+        estimate = {"value": total, "label": "more items a month that would have needed correction had the swap "
+                                             "gone live unnoticed", "is_estimate": True,
+                    "basis": f"simulated volume of a 14-person office ({month['period']}) times the measured drop "
+                             f"on the test sets"}
     else:
-        headline = "Model swap verified safe: every quality gate held"
+        headline, label, estimate = "0 gates failed", "model swap verified safe", None
     card = {"title": "AI upkeep: model-retirement drill and monthly report",
             "description": "What a monthly maintenance plan does: when the model behind an office's assistants is "
                            "retired, the replacement is tested on the office's own test set, a failure is caught and "
                            "fixed before staff notice, and the owner gets a one-page report.",
             "headline_number": headline,
+            "headline_label": label,
+            "estimate": estimate,
+            "replay": "results/replay/drill.json",
             "image": "docs/scoreboard.png",
             "report_pdf": "docs/sample-monthly-report.pdf",
             "report_pdf_onprem": "docs/sample-monthly-report-onprem.pdf",

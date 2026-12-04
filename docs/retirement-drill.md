@@ -30,6 +30,8 @@ The office's two assistants ran on **qwen2.5:1.5b**. In the drill, its vendor re
 | 17:06 | Paperwork-to-spreadsheet assistant on `llama3.2:1b` (prompt `docs-llama3.2_1b-fix`) on the practice (validation) items: **failed**: documents with every field right 9.4% (old model: 75%); rows that would break the spreadsheet 6 (old model: 0) | automatic check |
 | 17:32 | Paperwork-to-spreadsheet assistant on `qwen2.5:7b` (prompt `docs-office`): passed every check | automatic check |
 | 17:32 | Fixed setup goes live: Email sorting assistant on `qwen2.5:7b` with `email-office`, Paperwork-to-spreadsheet assistant on `qwen2.5:7b` with `docs-office` | upkeep provider |
+| 18:54 | Email sorting assistant on `claudecode/claude-haiku-5-5` (prompt `email-office`): passed every check | automatic check |
+| 18:57 | Paperwork-to-spreadsheet assistant on `claudecode/claude-haiku-5-5` (prompt `docs-office`): passed every check | automatic check |
 
 ## The fix
 
@@ -52,3 +54,4 @@ Recorded here so nothing is hidden:
 - The drill was started on a graphics card shared with other work, then moved to the processor only before any result was recorded, because the card was busy for hours. Every recorded run used the processor.
 - After the diagnosis, one check of the adjusted prompts was run on the practice (validation) items outside this history, while the prompts were being written. It gave the same verdict as the recorded run: not good enough. Because of it, the rule "an adjusted prompt must pass the gates on the practice items before it may be run on the test set" was added to the fix step before the fix step ran. The rule only decides whether to spend a test run; it cannot make a result look better.
 - Smoke tests of the harness itself also ran on practice items outside this history.
+- The first cloud comparison run (Claude Haiku 5.5 through Claude Code) was thrown away: a bug in this repo cut the instructions down to their first line on Windows, so the model never saw the office rules. It was fixed (the instructions now go in a file). A second run was also thrown away because the Claude subscription hit its usage limit part-way, so most calls returned errors instead of answers; the comparison now refuses to save a run with failed calls. Only the complete third run is kept.

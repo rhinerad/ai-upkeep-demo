@@ -13,7 +13,7 @@ import urllib.request
 from . import config
 
 
-CLOUD_PREFIXES = ("openai/", "anthropic/", "gemini/")
+CLOUD_PREFIXES = ("openai/", "anthropic/", "gemini/", "claudecode/")
 
 
 def is_cloud(model):
@@ -29,6 +29,9 @@ def dspy_lm(model, temperature=0.0, max_tokens=700):
     if is_cloud(model):
         if os.environ.get("UPKEEP_ALLOW_CLOUD") != "1":
             raise SystemExit(f"{model} is a paid cloud model: set UPKEEP_ALLOW_CLOUD=1 to allow the spend")
+        if model.startswith("claudecode/"):
+            from .claude_code import ClaudeCodeLM
+            return ClaudeCodeLM(model, max_tokens=max_tokens)
         return dspy.LM(model, temperature=temperature, max_tokens=max_tokens, cache=False)
     return dspy.LM("ollama_chat/" + model, api_base=config.OLLAMA_URL, api_key="",
                    temperature=temperature, max_tokens=max_tokens, cache=False, think=False, seed=config.SEED)

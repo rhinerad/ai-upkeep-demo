@@ -40,9 +40,10 @@ Monthly volume is the simulated December 2026 at the volume assumptions in `offi
 | Local: share needing no correction (measured) | 77.5% | 95% |
 | Local: seconds per item (measured, processor only) | 13.0 | 19.0 |
 | Local: electricity per 1,000 items (assumed 65 W) | $0.04 | $0.04 |
-| Cloud gpt-6-luna: cost per 1,000 items (estimate at list price) | $0.16 | $0.28 |
-| Cloud claude-haiku-5-5: cost per 1,000 items (estimate at list price) | $0.16 | $0.28 |
-| Cloud gemini-3.5-flash-lite: cost per 1,000 items (estimate at list price) | $0.57 | $0.96 |
-| Cloud: share needing no correction | not measured | not measured |
+| Cloud claude-haiku-5-5, same prompts: share needing no correction (measured) | 86.2% | 100% |
+| Cloud claude-haiku-5-5: seconds per item (measured, through Claude Code) | 3.6 | 2.8 |
+| Cloud claude-haiku-5-5: cost per 1,000 items (measured tokens at list price) | $0.59 | $0.65 |
+| Cloud gpt-6-luna: cost per 1,000 items (estimate at list price, not run) | $0.16 | $0.28 |
+| Cloud gemini-3.5-flash-lite: cost per 1,000 items (estimate at list price, not run) | $0.57 | $0.96 |
 
-The local option's real cost is the hardware and its upkeep, not electricity. The cloud accuracy is not measured because the cloud drill has not been run (it needs an API key and an OK to spend; estimated cost in `results/cloud_estimate.json`).
+The local option's real cost is the hardware and its upkeep, not electricity. The cloud row was run through the Claude Code CLI in print mode (`claude -p`) on a Claude subscription, not the raw API; its cost is the measured token count priced at the vendor's list price, including about 1,400 tokens of Claude Code overhead per call. Its seconds include starting Claude Code for each item. The other cloud models were not run.

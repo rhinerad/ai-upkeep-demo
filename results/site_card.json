@@ -1,7 +1,15 @@
 {
  "title": "AI upkeep: model-retirement drill and monthly report",
  "description": "What a monthly maintenance plan does: when the model behind an office's assistants is retired, the replacement is tested on the office's own test set, a failure is caught and fixed before staff notice, and the owner gets a one-page report.",
- "headline_number": "A model swap that would have put about 595 more items a month in front of staff for correction (estimate at a sample office's volume) was caught in 8.2 minutes, before anyone saw it",
+ "headline_number": "8.2 minutes",
+ "headline_label": "from model swap to the automatic check flagging it, before any staff saw it",
+ "estimate": {
+  "value": 595,
+  "label": "more items a month that would have needed correction had the swap gone live unnoticed",
+  "is_estimate": true,
+  "basis": "simulated volume of a 14-person office (December 2026) times the measured drop on the test sets"
+ },
+ "replay": "results/replay/drill.json",
  "image": "docs/scoreboard.png",
  "report_pdf": "docs/sample-monthly-report.pdf",
  "report_pdf_onprem": "docs/sample-monthly-report-onprem.pdf",

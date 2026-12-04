@@ -53,12 +53,13 @@ Monthly volume is the simulated December 2026 at the volume assumptions in `offi
 | Local: share needing no correction (measured) | 77.5% | 95% |
 | Local: seconds per item (measured, processor only) | 13.0 | 19.0 |
 | Local: electricity per 1,000 items (assumed 65 W) | $0.04 | $0.04 |
-| Cloud gpt-6-luna: cost per 1,000 items (estimate at list price) | $0.16 | $0.28 |
-| Cloud claude-haiku-5-5: cost per 1,000 items (estimate at list price) | $0.16 | $0.28 |
-| Cloud gemini-3.5-flash-lite: cost per 1,000 items (estimate at list price) | $0.57 | $0.96 |
-| Cloud: share needing no correction | not measured | not measured |
+| Cloud claude-haiku-5-5, same prompts: share needing no correction (measured) | 86.2% | 100% |
+| Cloud claude-haiku-5-5: seconds per item (measured, through Claude Code) | 3.6 | 2.8 |
+| Cloud claude-haiku-5-5: cost per 1,000 items (measured tokens at list price) | $0.59 | $0.65 |
+| Cloud gpt-6-luna: cost per 1,000 items (estimate at list price, not run) | $0.16 | $0.28 |
+| Cloud gemini-3.5-flash-lite: cost per 1,000 items (estimate at list price, not run) | $0.57 | $0.96 |
 
-The local option's real cost is the hardware and its upkeep, not electricity. The cloud accuracy is not measured because the cloud drill has not been run (it needs an API key and an OK to spend; estimated cost in `results/cloud_estimate.json`).
+The local option's real cost is the hardware and its upkeep, not electricity. The cloud row was run through the Claude Code CLI in print mode (`claude -p`) on a Claude subscription, not the raw API; its cost is the measured token count priced at the vendor's list price, including about 1,400 tokens of Claude Code overhead per call. Its seconds include starting Claude Code for each item. The other cloud models were not run.
 <!-- results:end -->
 
 The table is written by [scripts/scoreboard.py](scripts/scoreboard.py) from `results/`; every answer from every run is in `results/runs/`, and every event (each test run, gate check, swap, alert and routine check) is one line in [results/history.jsonl](results/history.jsonl).
@@ -70,6 +71,7 @@ The table is written by [scripts/scoreboard.py](scripts/scoreboard.py) from `res
 - **The check caught it in 8.2 minutes, with no person involved,** while the old model was still serving the office. Had the swap gone live unnoticed, that is an estimated 295 more emails, 300 more documents a month needing correction at the sample volume (December 2026, simulated).
 - **A prompt adjustment was not enough.** Rewritten instructions for llama3.2:1b, written from training items only, still failed the gates on the practice (validation) items for both assistants, so they never went near the test set.
 - **The fix that passed: a different model, qwen2.5:7b, with the original prompts.** It is better than the retired model on every gate, and slower on an ordinary processor: emails needing no correction 40% -> 77.5%, 3.2 -> 13.0 seconds each; documents needing no correction 81.2% -> 95%, 6.9 -> 19.0 seconds each.
+- **The cloud option, for comparison: claude-haiku-5-5 with the same prompts passed every gate** (emails needing no correction 86.2%, $0.59 per 1,000; documents needing no correction 100%, $0.65 per 1,000, run through Claude Code rather than the raw API). On these tests the cloud model scored higher and answered faster than the local setup on a processor; the local option's case is that the email and documents never leave the building.
 - **From swap to a fixed setup in service: 155 minutes**, including the diagnosis on training items, the prompt adjustment that did not pass, and the larger model working through both test sets on the processor. Staff were on the old model the whole time.
 <!-- findings:end -->
 
@@ -122,7 +124,7 @@ python run_all.py --fresh
 
 To match the recorded run exactly, run Ollama on the processor only (`CUDA_VISIBLE_DEVICES=-1 ollama serve`) and set `UPKEEP_DEVICE=cpu`.
 
-**The cloud version of the drill** ([scripts/cloud_drill.py](scripts/cloud_drill.py)) swaps one Gemini Flash-Lite version for the one Google names as its replacement. `--estimate` costs nothing and writes `results/cloud_estimate.json`; `--run` needs an API key, `UPKEEP_ALLOW_CLOUD=1`, and stops at the cap in [costs.toml](costs.toml).
+**The cloud comparison** (`python scripts/cloud_drill.py --compare`, with `UPKEEP_ALLOW_CLOUD=1`) runs the same frozen test sets and prompts on Claude Haiku 5.5. **It goes through the Claude Code CLI in print mode (`claude -p`) on a Claude subscription, not the raw API**, so it needs Claude Code installed and signed in, and no API key. Its cost in the table is the measured token count priced at Anthropic's list price. A cloud model *version change* drill (Gemini Flash-Lite, `--estimate` / `--run`) is also written but was not run, because it needs a Gemini API key.
 
 `run_all.py` skips any step whose output already exists, so it can be stopped and restarted. The recording step needs ffmpeg and Playwright (it uses Playwright's Chromium, or the Edge or Chrome already installed). Settings are environment variables listed in [.env.example](.env.example); no API keys are needed.
 
@@ -132,7 +134,7 @@ To match the recorded run exactly, run Ollama on the processor only (`CUDA_VISIB
 - **The test sets are small:** 80 emails and 80 documents. One email is 1.25 points, which is why the gates allow a small drop and look hardest at counts that matter (urgent jobs missed, broken rows).
 - **The test sets are from a plumbing front desk and plumbing/HVAC invoices**, the two earlier demos, not from an insurance agency. The report's office is the shared made-up agency used across my demos; the point here is the upkeep process, not those two tasks.
 - **The weekly spot-check is graded against the answer key** standing in for the office manager. In a real month a person at the office marks the sheet.
-- **Local models only.** The drill swaps one local model for another. The cloud version is written and its cost estimated, but it was not run, because it needs an API key and the owner's OK to spend.
+- **The retirement drill itself is local.** It swaps one local model for another. The cloud side is a comparison (Claude Haiku 5.5 on the same tests, run through Claude Code rather than the raw API), not a retirement drill; the Gemini version-change drill is written but not run. Claude Code adds about 1,400 tokens and a few seconds of start-up to each call, so the cloud cost and speed are slightly worse than a direct API call would be.
 - **Speed was measured on a processor shared with other work** (no graphics card used), so seconds per item are a rough guide. The processor's power draw was not measured: the electricity cost uses an assumed 65 W (in [costs.toml](costs.toml)), and it is a few cents a month either way.
 - **Results can differ slightly on another machine.** Temperature is 0 with a fixed seed, but GPU arithmetic is not perfectly repeatable, so a re-run can flip an item or two.
 - **Saved answers have invented addresses removed.** The models sometimes make up an email address or web link (for example a company address on a real-looking domain). Any address not on example.com is replaced with `[address removed]` in `results/runs/` before saving ([upkeep/harness.py](upkeep/harness.py)); scoring happens before that.

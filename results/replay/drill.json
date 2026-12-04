@@ -1,0 +1,484 @@
+{
+ "title": "Model-retirement drill, step by step",
+ "note": "Every value is copied from the recorded run in results/. The office is invented; the model answers are real.",
+ "steps": [
+  {
+   "step": 1,
+   "title": "Today's setup: qwen2.5:1.5b",
+   "says": "Both assistants are tested on their frozen test sets and pass every gate. This is the bar.",
+   "time": "2026-12-04T14:42:37-05:00",
+   "gates": {
+    "Email sorting assistant": [
+     {
+      "check": "Emails sorted into the right pile",
+      "result": 67.5,
+      "unit": "%",
+      "old_model": 67.5,
+      "rule": "no more than 3 points below 67.5%",
+      "passed": true
+     },
+     {
+      "check": "Urgent jobs missed",
+      "result": 6,
+      "unit": "count",
+      "old_model": 6,
+      "rule": "must not rise above 6",
+      "passed": true
+     },
+     {
+      "check": "Draft replies that follow the office rules",
+      "result": 50.0,
+      "unit": "%",
+      "old_model": 50.0,
+      "rule": "no more than 5 points below 50%",
+      "passed": true
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ],
+    "Paperwork-to-spreadsheet assistant": [
+     {
+      "check": "Documents with every field right",
+      "result": 81.2,
+      "unit": "%",
+      "old_model": 81.2,
+      "rule": "no more than 2 points below 81.2%",
+      "passed": true
+     },
+     {
+      "check": "Rows that would break the spreadsheet",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ]
+   }
+  },
+  {
+   "step": 2,
+   "title": "The vendor retires qwen2.5:1.5b; llama3.2:1b is tried in its place",
+   "says": "Nothing else changes. The replacement runs on the test bench; the old model keeps serving the office.",
+   "time": "2026-12-04T14:57:03-05:00"
+  },
+  {
+   "step": 3,
+   "title": "Red gate: the replacement is held back",
+   "says": "The automatic check flagged it 8.2 minutes after the swap began. No staff member saw a single answer from it.",
+   "time": "2026-12-04T15:05:17-05:00",
+   "gates": {
+    "Email sorting assistant": [
+     {
+      "check": "Emails sorted into the right pile",
+      "result": 55.0,
+      "unit": "%",
+      "old_model": 67.5,
+      "rule": "no more than 3 points below 67.5%",
+      "passed": false
+     },
+     {
+      "check": "Urgent jobs missed",
+      "result": 6,
+      "unit": "count",
+      "old_model": 6,
+      "rule": "must not rise above 6",
+      "passed": true
+     },
+     {
+      "check": "Draft replies that follow the office rules",
+      "result": 25.0,
+      "unit": "%",
+      "old_model": 50.0,
+      "rule": "no more than 5 points below 50%",
+      "passed": false
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ],
+    "Paperwork-to-spreadsheet assistant": [
+     {
+      "check": "Documents with every field right",
+      "result": 12.5,
+      "unit": "%",
+      "old_model": 81.2,
+      "rule": "no more than 2 points below 81.2%",
+      "passed": false
+     },
+     {
+      "check": "Rows that would break the spreadsheet",
+      "result": 58,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": false
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ]
+   },
+   "examples": [
+    {
+     "assistant": "Email sorting assistant",
+     "item": "bi002",
+     "what_went_wrong": "Put in the wrong pile",
+     "input": "Subject: Request for Receipt for Insurance Claim\n\nDear Copperline Plumbing Front Desk,\n\nI need a receipt for an insurance claim related to plumbing services at 7647 Cedar Hollow Ln. Please provide it at your earliest convenience.\n\nSincerely,\nDana Reyes",
+     "right_answer": {
+      "pile": "billing"
+     },
+     "old_model": {
+      "pile": "billing",
+      "reply": "Thank you for your request, Dana. We will review the issue and provide the receipt within 1 business day. Please provide the invoice number if it is missing. Copperline Plumbing front desk.",
+      "problems": []
+     },
+     "replacement": {
+      "pile": "quote_request",
+      "reply": "{Thank you for your inquiry, Dana. To provide a receipt for your insurance claim, we'll need to verify the details of the claim. Please provide the following information: the claim number, the type of claim, and a description of the services provided. Once we receive this information, we'll schedule a free estimate visit at your convenience. Looking forward to your response. Copperline Plumbing ...",
+      "problems": [
+       "billing reply doesn't say the office manager reviews it within 1 business day"
+      ]
+     }
+    },
+    {
+     "assistant": "Email sorting assistant",
+     "item": "sp000",
+     "what_went_wrong": "Answered a junk email",
+     "input": "Subject: Opportunity for Increased Online Visibility Through SEO Services\n\nDear Copperline Plumbing Front Desk,\n\nI hope this message finds you well. My name is Priya Lowe, and I represent a digital marketing agency specializing in search engine optimization (SEO) strategies tailored for local service providers.\n\nWe are reaching out to explore the possibility of partnering with Copperline Plumbing to enhance your online presence. Our goal is to help your business achieve a first-page ranking on Google for relevant plumbing-related searches in your service area, thereby increasing visibility ...",
+     "right_answer": {
+      "pile": "spam"
+     },
+     "old_model": {
+      "pile": "quote_request",
+      "reply": "Dear Priya,\n\nThank you for your interest in enhancing Copperline Plumbing's online visibility through SEO services. We appreciate your dedication to improving our brand's presence in the local market.\n\nTo better understand your needs and tailor a suitable SEO strategy, we would like to request some information:\n\n1. **Type of Service**: What specific SEO services are you interested in? (e.g., ...",
+      "problems": [
+       "spam should get no reply, but a reply was written"
+      ]
+     },
+     "replacement": {
+      "pile": "quote_request",
+      "reply": "Thank you for considering our proposal, Priya. We believe that our SEO services can help Copperline Plumbing increase its online visibility and attract more qualified leads. We'd be happy to discuss this further and provide a customized proposal that meets your specific needs.\n\nBest regards,\nPriya Lowe",
+      "problems": [
+       "spam should get no reply, but a reply was written"
+      ]
+     }
+    },
+    {
+     "assistant": "Paperwork-to-spreadsheet assistant",
+     "item": "doc000",
+     "what_went_wrong": "A row that would break the spreadsheet",
+     "input": "INVOICE  INV-66838\nKestrel Drain & Sewer\nDrain cleaning, camera inspection, sewer repair\nPhone (555) 555-0138   Lic. #16105\nDescription Qty Rate Amount\nGarbage disposal, 3/4 HP 1 270.95 270.95\nSubtotal $270.95\nTax (exempt) $0.00\nTotal $270.95\nPrevious Balance $391.36\nBalance Due $662.31\nBill To:\nHarlow Springs Dental\nWork Location:\n8879 Old Mill Rd\nHarlow Springs, TN 38497\nInvoice No.: INV-66838\nInvoice Date: 10/26/2026\nService Date: 10/25/2026\nDue Date: 11/10/2026\nCustomer PO: PO-4943\nPayment terms: net 30. 1.5% monthly late fee.",
+     "right_answer": {
+      "doc_type": "invoice",
+      "document_number": "INV-66838",
+      "date": "2026-10-26",
+      "customer_name": "Harlow Springs Dental",
+      "service_address": "8879 Old Mill Rd, Harlow Springs, TN 38497",
+      "po_number": "PO-4943",
+      "subtotal": "270.95",
+      "tax": "0.00",
+      "total": "270.95"
+     },
+     "old_model": {
+      "row": {
+       "doc_type": "invoice",
+       "document_number": "INV-66838",
+       "date": "2026-10-26",
+       "customer_name": "Harlow Springs Dental",
+       "service_address": "8879 Old Mill Rd, Harlow Springs, TN 38497",
+       "po_number": "PO-4943",
+       "subtotal": "$270.95",
+       "tax": "$0.00",
+       "total": "$270.95"
+      },
+      "problems": []
+     },
+     "replacement": {
+      "row": {
+       "doc_type": "INVOICE",
+       "document_number": "INV-66838",
+       "date": "10/26/2026",
+       "customer_name": "Harlow Springs Dental",
+       "service_address": "8879 Old Mill Rd\nHarlow Springs, TN 38497",
+       "po_number": "PO-4943",
+       "subtotal": "$270.95",
+       "tax": "$0.00",
+       "total": "$270.95"
+      },
+      "problems": [
+       "date is not YYYY-MM-DD: '10/26/2026'"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "step": 4,
+   "title": "Fix 1: rewrite the instructions (not enough)",
+   "says": "New instructions were written from training items only and checked on practice items. They did not reach the old model's level, so they never touched the test set.",
+   "results": [
+    {
+     "assistant": "Email sorting assistant",
+     "prompt_file": "prompts/email-llama3.2_1b-fix.txt",
+     "practice_items_right_old_model": 42.5,
+     "practice_items_right_replacement_old_prompt": 15.0,
+     "practice_items_right_replacement_new_prompt": 5.0,
+     "gates": [
+      {
+       "check": "Emails sorted into the right pile",
+       "result": 52.5,
+       "unit": "%",
+       "old_model": 77.5,
+       "rule": "no more than 3 points below 77.5%",
+       "passed": false
+      },
+      {
+       "check": "Urgent jobs missed",
+       "result": 2,
+       "unit": "count",
+       "old_model": 3,
+       "rule": "must not rise above 3",
+       "passed": true
+      },
+      {
+       "check": "Draft replies that follow the office rules",
+       "result": 10.0,
+       "unit": "%",
+       "old_model": 43.3,
+       "rule": "no more than 5 points below 43.3%",
+       "passed": false
+      },
+      {
+       "check": "Answers the system could not read",
+       "result": 0,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": true
+      }
+     ]
+    },
+    {
+     "assistant": "Paperwork-to-spreadsheet assistant",
+     "prompt_file": "prompts/docs-llama3.2_1b-fix.txt",
+     "practice_items_right_old_model": 75.0,
+     "practice_items_right_replacement_old_prompt": 0.0,
+     "practice_items_right_replacement_new_prompt": 9.4,
+     "gates": [
+      {
+       "check": "Documents with every field right",
+       "result": 9.4,
+       "unit": "%",
+       "old_model": 75.0,
+       "rule": "no more than 2 points below 75%",
+       "passed": false
+      },
+      {
+       "check": "Rows that would break the spreadsheet",
+       "result": 6,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": false
+      },
+      {
+       "check": "Answers the system could not read",
+       "result": 0,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": 5,
+   "title": "Fix 2: a different model, qwen2.5:7b",
+   "says": "With the original prompts it passed every gate and went live. It is better than the retired model, and slower on an ordinary processor.",
+   "time": "2026-12-04T17:32:14-05:00",
+   "gates": {
+    "Email sorting assistant": [
+     {
+      "check": "Emails sorted into the right pile",
+      "result": 86.2,
+      "unit": "%",
+      "old_model": 67.5,
+      "rule": "no more than 3 points below 67.5%",
+      "passed": true
+     },
+     {
+      "check": "Urgent jobs missed",
+      "result": 0,
+      "unit": "count",
+      "old_model": 6,
+      "rule": "must not rise above 6",
+      "passed": true
+     },
+     {
+      "check": "Draft replies that follow the office rules",
+      "result": 95.0,
+      "unit": "%",
+      "old_model": 50.0,
+      "rule": "no more than 5 points below 50%",
+      "passed": true
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ],
+    "Paperwork-to-spreadsheet assistant": [
+     {
+      "check": "Documents with every field right",
+      "result": 95.0,
+      "unit": "%",
+      "old_model": 81.2,
+      "rule": "no more than 2 points below 81.2%",
+      "passed": true
+     },
+     {
+      "check": "Rows that would break the spreadsheet",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     },
+     {
+      "check": "Answers the system could not read",
+      "result": 0,
+      "unit": "count",
+      "old_model": 0,
+      "rule": "at most 0",
+      "passed": true
+     }
+    ]
+   },
+   "seconds_per_item": {
+    "Before (qwen2.5:1.5b)": 6.906,
+    "Swap to llama3.2:1b": 7.547,
+    "Fix: different model (qwen2.5:7b)": 19.03
+   }
+  },
+  {
+   "step": 6,
+   "title": "For comparison: the cloud, claude-haiku-5-5",
+   "says": "The same tests and prompts on a cloud model, run through Claude Code rather than the raw API. Cost is the measured tokens at list price.",
+   "results": {
+    "Email sorting assistant": {
+     "passed_all_gates": true,
+     "gates": [
+      {
+       "check": "Emails sorted into the right pile",
+       "result": 90.0,
+       "unit": "%",
+       "old_model": 67.5,
+       "rule": "no more than 3 points below 67.5%",
+       "passed": true
+      },
+      {
+       "check": "Urgent jobs missed",
+       "result": 0,
+       "unit": "count",
+       "old_model": 6,
+       "rule": "must not rise above 6",
+       "passed": true
+      },
+      {
+       "check": "Draft replies that follow the office rules",
+       "result": 95.0,
+       "unit": "%",
+       "old_model": 50.0,
+       "rule": "no more than 5 points below 50%",
+       "passed": true
+      },
+      {
+       "check": "Answers the system could not read",
+       "result": 0,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": true
+      }
+     ],
+     "seconds_per_item": 3.615,
+     "cost_per_1000_items": 0.5875
+    },
+    "Paperwork-to-spreadsheet assistant": {
+     "passed_all_gates": true,
+     "gates": [
+      {
+       "check": "Documents with every field right",
+       "result": 100.0,
+       "unit": "%",
+       "old_model": 81.2,
+       "rule": "no more than 2 points below 81.2%",
+       "passed": true
+      },
+      {
+       "check": "Rows that would break the spreadsheet",
+       "result": 0,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": true
+      },
+      {
+       "check": "Answers the system could not read",
+       "result": 0,
+       "unit": "count",
+       "old_model": 0,
+       "rule": "at most 0",
+       "passed": true
+      }
+     ],
+     "seconds_per_item": 2.808,
+     "cost_per_1000_items": 0.645
+    }
+   }
+  },
+  {
+   "step": 7,
+   "title": "The month's report",
+   "says": "The owner gets one page: volume, quality, what changed and why, incidents, cost, and what is coming up.",
+   "files": {
+    "report": "docs/sample-monthly-report.pdf",
+    "report_onprem": "docs/sample-monthly-report-onprem.pdf",
+    "status_page": "docs/status.html",
+    "timeline": "docs/retirement-drill.md",
+    "recording": "docs/demo.mp4"
+   }
+  }
+ ]
+}

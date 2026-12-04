@@ -1,0 +1,121 @@
+{
+ "model": "claudecode/claude-haiku-5-5",
+ "via": "Claude Code CLI in print mode (claude -p), not the raw API",
+ "jobs": {
+  "email": {
+   "scores": {
+    "items": 80,
+    "category_accuracy": 90.0,
+    "urgent_missed": 0,
+    "urgent_items": 20,
+    "replies_pass_rules": 95.0,
+    "spam_answered": 8,
+    "unparseable": 0,
+    "no_correction": 86.2
+   },
+   "gates": [
+    {
+     "metric": "category_accuracy",
+     "label": "Emails sorted into the right pile",
+     "unit": "%",
+     "baseline": 67.5,
+     "now": 90.0,
+     "limit": "no more than 3 points below 67.5%",
+     "passed": true
+    },
+    {
+     "metric": "urgent_missed",
+     "label": "Urgent jobs missed",
+     "unit": "count",
+     "baseline": 6,
+     "now": 0,
+     "limit": "must not rise above 6",
+     "passed": true
+    },
+    {
+     "metric": "replies_pass_rules",
+     "label": "Draft replies that follow the office rules",
+     "unit": "%",
+     "baseline": 50.0,
+     "now": 95.0,
+     "limit": "no more than 5 points below 50%",
+     "passed": true
+    },
+    {
+     "metric": "unparseable",
+     "label": "Answers the system could not read",
+     "unit": "count",
+     "baseline": 0,
+     "now": 0,
+     "limit": "at most 0",
+     "passed": true
+    }
+   ],
+   "passed": true,
+   "seconds_per_item": 3.615,
+   "cost_list_price": 0.047,
+   "cost_per_1000": 0.5875,
+   "tokens_in_per_item": 3125,
+   "tokens_out_per_item": 550,
+   "run_id": "20261204-184918-email-claudecode_claude-haiku-5-5"
+  },
+  "docs": {
+   "scores": {
+    "items": 80,
+    "docs_all_right": 100.0,
+    "field_accuracy": 100.0,
+    "malformed_rows": 0,
+    "unparseable": 0,
+    "no_correction": 100.0,
+    "per_field": {
+     "doc_type": 100.0,
+     "document_number": 100.0,
+     "date": 100.0,
+     "customer_name": 100.0,
+     "service_address": 100.0,
+     "po_number": 100.0,
+     "subtotal": 100.0,
+     "tax": 100.0,
+     "total": 100.0
+    }
+   },
+   "gates": [
+    {
+     "metric": "docs_all_right",
+     "label": "Documents with every field right",
+     "unit": "%",
+     "baseline": 81.2,
+     "now": 100.0,
+     "limit": "no more than 2 points below 81.2%",
+     "passed": true
+    },
+    {
+     "metric": "malformed_rows",
+     "label": "Rows that would break the spreadsheet",
+     "unit": "count",
+     "baseline": 0,
+     "now": 0,
+     "limit": "at most 0",
+     "passed": true
+    },
+    {
+     "metric": "unparseable",
+     "label": "Answers the system could not read",
+     "unit": "count",
+     "baseline": 0,
+     "now": 0,
+     "limit": "at most 0",
+     "passed": true
+    }
+   ],
+   "passed": true,
+   "seconds_per_item": 2.808,
+   "cost_list_price": 0.0516,
+   "cost_per_1000": 0.645,
+   "tokens_in_per_item": 4367,
+   "tokens_out_per_item": 417,
+   "run_id": "20261204-185415-docs-claudecode_claude-haiku-5-5"
+  }
+ },
+ "cost_list_price_total": 0.0986
+}

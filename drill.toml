@@ -15,7 +15,12 @@ candidates = ["llama3.2:1b", "granite3.3:8b", "qwen3:8b"]
 fallback_model = "qwen2.5:7b"
 
 [cloud]
-# The same drill for a cloud model version change. Not run yet: it needs an API key and Rhine's OK to spend.
+# Cloud comparison (run, with Rhine's OK): the same frozen test sets and the same prompts on Claude Haiku 5.5,
+# called through the Claude Code CLI in print mode (`claude -p`) rather than the raw API. Cost is computed from
+# the token counts at the vendor's list price (data/vendor_dates.toml).
+comparison_model = "claudecode/claude-haiku-5-5"
+
+# A cloud model version change, written but not run: it needs a Gemini API key.
 # gemini-3.1-flash-lite retires 2027-05-07 and Google names gemini-3.5-flash-lite as its replacement
 # (data/vendor_dates.toml). Estimate the cost first: python scripts/cloud_drill.py --estimate
 retiring_model = "gemini/gemini-3.1-flash-lite"

@@ -1,4 +1,11 @@
-"""The same drill for a cloud model version change (for example a Gemini Flash-Lite version being retired).
+"""Cloud side of the drill.
+
+  python scripts/cloud_drill.py --compare      the frozen test sets on the cloud comparison model (Claude Haiku
+                                               5.5 through the Claude Code CLI), gated against the local baseline.
+                                               Needs UPKEEP_ALLOW_CLOUD=1; otherwise it skips. Writes
+                                               results/drill/cloud_compare.json
+
+A cloud model version change (for example a Gemini Flash-Lite version being retired), written but not run:
 
   python scripts/cloud_drill.py --estimate     no API calls: estimate what the drill would cost
   python scripts/cloud_drill.py --run          run it (needs the provider's API key in the environment and
@@ -66,11 +73,50 @@ def run(cfg):
     (config.RESULTS / "drill" / "cloud.json").write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
 
 
+def compare(cfg):
+    import os
+    out_path = config.RESULTS / "drill" / "cloud_compare.json"
+    if os.environ.get("UPKEEP_ALLOW_CLOUD") != "1":
+        print("cloud comparison skipped: set UPKEEP_ALLOW_CLOUD=1 to allow it (it uses a Claude subscription)")
+        return
+    model = cfg["comparison_model"]
+    cap = config.load_toml("costs.toml")["budget"]["cloud_drill_cap"]
+    base = json.loads((config.RESULTS / "drill" / "baseline.json").read_text(encoding="utf-8"))
+    res, spent = {"model": model, "via": "Claude Code CLI in print mode (claude -p), not the raw API",
+                  "jobs": {}}, 0.0
+    for job in TASKS:
+        r = harness.run(job, model, f"{job}-office", step="cloud_compare",
+                        note="cloud comparison through Claude Code, original prompt")
+        spent += r["cloud_cost"] or 0
+        recs = [json.loads(x) for x in open(config.RUNS / f"{r['run_id']}.jsonl", encoding="utf-8")]
+        failed_calls = sum(str(x.get("raw", "")).startswith("<error") or any(
+            "unparseable" in p for p in x.get("format_problems", [])) for x in recs)
+        if failed_calls > 2:
+            sys.exit(f"{failed_calls} calls to {model} failed (for example a usage limit or sign-in problem): "
+                     f"not a model result, so nothing is saved. Remove run {r['run_id']} and try again later.")
+        g = gates.check(job, r["scores"], base["jobs"][job]["run"]["scores"])
+        harness.log({"kind": "gate_check", "step": "cloud_compare", "task": job, "model": model,
+                     "prompt": f"{job}-office", "run_id": r["run_id"], "passed": gates.passed(g), "gates": g})
+        res["jobs"][job] = {"scores": r["scores"], "gates": g, "passed": gates.passed(g),
+                            "seconds_per_item": r["seconds_per_item"], "cost_list_price": r["cloud_cost"],
+                            "cost_per_1000": r["cloud_cost_per_1000"], "tokens_in_per_item": r["tokens_in_per_item"],
+                            "tokens_out_per_item": r["tokens_out_per_item"], "run_id": r["run_id"]}
+        print(f"{job} on {model}: {'PASS' if gates.passed(g) else 'FAIL'}  "
+              f"(list-price cost so far ${spent:.3f})")
+        for x in g:
+            print(f"   {'ok  ' if x['passed'] else 'FAIL'} {x['label']}: {x['now']} ({x['limit']})")
+        if spent > cap:
+            sys.exit(f"stopped: spend ${spent:.2f} passed the ${cap} cap")
+    res["cost_list_price_total"] = round(spent, 4)
+    out_path.write_text(json.dumps(res, indent=1), encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--compare", action="store_true")
     g.add_argument("--estimate", action="store_true")
     g.add_argument("--run", action="store_true")
     a = ap.parse_args()
     cfg = config.load_toml("drill.toml")["cloud"]
-    estimate(cfg) if a.estimate else run(cfg)
+    compare(cfg) if a.compare else estimate(cfg) if a.estimate else run(cfg)

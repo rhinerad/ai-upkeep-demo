@@ -55,6 +55,7 @@ main{{max-width:880px;margin:0 auto;padding:28px 20px 60px}}
 h1{{font-size:24px;margin:0 0 4px}} h2{{font-size:17px;margin:30px 0 10px}}
 .sub{{color:#555;font-size:14px}} .card{{background:#fff;border:1px solid #e2e4e8;border-radius:8px;padding:6px 16px}}
 table{{width:100%;border-collapse:collapse;font-size:14px}} td,th{{padding:8px 6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}}
+td.t{{white-space:nowrap;color:#444}}
 th{{color:#555;font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}}
 tr:last-child td{{border-bottom:0}}
 .b{{display:inline-block;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;min-width:52px;text-align:center}}
@@ -75,16 +76,18 @@ code{{font-size:12.5px}}
         for (g, name), e in latest.items():
             if g == group:
                 p.append(f"<tr><td>{badge(e['status'])}</td><td>{html.escape(name)}</td>"
-                         f"<td>{html.escape(e['detail'])}</td><td>{fmt_time(e['time'])}</td></tr>")
+                         f"<td>{html.escape(e['detail'])}</td><td class='t'>{fmt_time(e['time'])}</td></tr>")
         p.append("</table></div>")
     p.append("<h2>Quality gates, every test run</h2><div class='card'><table><tr><th></th><th>When</th>"
              "<th>Assistant</th><th>Model and prompt</th><th>Gates</th></tr>")
     for e in gate_rows:
         failed = [g for g in e["gates"] if not g["passed"]]
-        detail = "all passed" if not failed else "; ".join(f"{g['label']}: {g['now']:g} ({g['limit']})"
-                                                           for g in failed)
-        p.append(f"<tr><td>{badge('green' if e['passed'] else 'red')}</td><td>{fmt_time(e['time'])}</td>"
-                 f"<td>{TASKS[e['task']].LABEL}</td><td><code>{html.escape(e['model'])}</code><br>"
+        pc = lambda g: "%" if g["unit"] == "%" else ""  # noqa: E731
+        detail = "all passed" if not failed else "; ".join(
+            f"{g['label']}: {g['now']:g}{pc(g)} (was {g['baseline']:g}{pc(g)})" for g in failed)
+        p.append(f"<tr><td>{badge('green' if e['passed'] else 'red')}</td><td class='t'>{fmt_time(e['time'])}</td>"
+                 f"<td>{TASKS[e['task']].LABEL}{' <i>(practice items)</i>' if e.get('split') == 'val' else ''}"
+                 f"</td><td><code>{html.escape(e['model'])}</code><br>"
                  f"<code>{html.escape(e['prompt'])}</code></td><td>{html.escape(detail)}</td></tr>")
     p.append("</table></div>")
     p.append("<h2>Model changes</h2><div class='card'><table><tr><th>When</th><th>What happened</th></tr>")
@@ -102,7 +105,7 @@ code{{font-size:12.5px}}
             txt = f"Approved setup: <code>{html.escape(e['model'])}</code>"
         else:
             continue
-        p.append(f"<tr><td>{fmt_time(e['time'])}</td><td>{txt}</td></tr>")
+        p.append(f"<tr><td class='t'>{fmt_time(e['time'])}</td><td>{txt}</td></tr>")
     p.append(f"""</table></div>
 <p class="note">Sample page for a made-up office. The check results are real runs of this repo's scripts; the
 monthly volume in the report ({month['period']}) is simulated. Green = OK, amber = watch, red = act now.</p>

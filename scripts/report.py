@@ -82,7 +82,7 @@ def story(d):
                                      f"(of {res['run']['scores']['items']} test {item}s)")
                     else:
                         fails.append(f"{g['label'].lower()} fell from {g['baseline']:g}% to {g['now']:g}%")
-        alert = next(e for e in d["hist"] if e["kind"] == "alert" and e.get("model") == bad["model"])
+        alert = harness.first_failure(bad["model"])
         live = next((e for e in d["hist"] if e["kind"] == "change_live"), None)
         detect_min = minutes_between(bad["swapped_at"], alert["time"])
         incident = {
@@ -98,8 +98,11 @@ def story(d):
                 job = TASKS[a["job"]].LABEL.lower()
                 if a["kind"] == "prompt adjustment":
                     why = d["drill_cfg"].get("fix_notes", {}).get(a["prompt"], "adjusted the written instructions")
-                    lines.append(f"Fix tried for the {job}: {why}. "
-                                 + ("It passed every check." if a["passed"] else "It still failed a check."))
+                    if a.get("tested_on") == "validation":
+                        verdict = "On practice items it was still not as good as the old model, so we did not use it."
+                    else:
+                        verdict = "It passed every check." if a["passed"] else "It still failed a check."
+                    lines.append(f"Fix tried for the {job}: {why}. {verdict}")
                 else:
                     lines.append(f"Fix tried for the {job}: switched to a different model, {a['model']}. "
                                  + ("It passed every check." if a["passed"] else "It still failed a check."))
@@ -119,12 +122,12 @@ def coming_up(d):
     for r in sorted(d["vendor"]["retirement"], key=lambda r: r["retires"]):
         day = dt.date.fromisoformat(r["retires"])
         if r["model"] in watch and start <= day <= horizon:
-            out.append(f"{r['vendor']} retires {r['model']} on {day:%b %d, %Y}; replacement {r['replacement']}. "
-                       f"We will test the replacement on your test set first.")
+            out.append(f"{day:%b %d, %Y}: {r['vendor']} retires {r['model']} (used by your other tools); "
+                       f"replacement {r['replacement']}. We will test it on your test set first.")
     notice = {n["vendor"]: n["policy"] for n in d["vendor"]["notice"]}
     if "Anthropic" in notice:
-        out.append(f"For reference: Anthropic promises at least 60 days' notice, OpenAI 6 months for most models, "
-                   f"Google no fixed minimum (vendor pages checked {d['vendor']['checked_on']}).")
+        out.append(f"Notice periods: Anthropic at least 60 days, OpenAI 6 months for most models, Google no "
+                   f"fixed minimum (vendor pages checked {d['vendor']['checked_on']}).")
     return out
 
 
@@ -146,42 +149,42 @@ def build(d, onprem):
     pdf.add_page()
     W = pdf.w - 28
 
-    def h2(text, y_gap=3.2):
+    def h2(text, y_gap=2.2):
         pdf.ln(y_gap)
-        pdf.set_font("Helvetica", "B", 10.5)
+        pdf.set_font("Helvetica", "B", 9.5)
         pdf.set_text_color(*ACCENT)
-        pdf.cell(0, 5.5, ascii_(text.upper()), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5, ascii_(text.upper()), new_x="LMARGIN", new_y="NEXT")
         pdf.set_draw_color(*LINE)
         pdf.line(14, pdf.get_y(), 14 + W, pdf.get_y())
-        pdf.ln(1.4)
+        pdf.ln(1.1)
         pdf.set_text_color(*INK)
 
-    def para(text, size=9, style="", color=INK, h=4.3):
+    def para(text, size=8.6, style="", color=INK, h=3.9):
         pdf.set_font("Helvetica", style, size)
         pdf.set_text_color(*color)
-        pdf.multi_cell(W, h, ascii_(text), new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(W, h, ascii_(text), align="L", new_x="LMARGIN", new_y="NEXT")
 
-    def bullet(text, size=9, color=INK):
+    def bullet(text, size=8.6, color=INK):
         pdf.set_font("Helvetica", "", size)
         pdf.set_text_color(*color)
         x = pdf.get_x()
-        pdf.cell(4, 4.3, "-")
-        pdf.multi_cell(W - 4, 4.3, ascii_(text), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(4, 3.9, "-")
+        pdf.multi_cell(W - 4, 3.9, ascii_(text), align="L", new_x="LMARGIN", new_y="NEXT")
         pdf.set_x(x)
 
     # ---- header
     pdf.set_fill_color(*ACCENT)
-    pdf.rect(0, 0, pdf.w, 25, "F")
-    pdf.set_xy(14, 6)
+    pdf.rect(0, 0, pdf.w, 27, "F")
+    pdf.set_xy(14, 5)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 15)
     pdf.cell(0, 7, ascii_(f"AI upkeep report - {m['period']}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", "", 9)
+    pdf.set_font("Helvetica", "", 8.8)
     price = office["plan"]["onprem_price" if onprem else "cloud_price"]
-    pdf.cell(0, 5, ascii_(f"{office['name']}  |  for {office['contact']}  |  {office['plan']['name']} plan"
-                          f"{', on-premises' if onprem else ''}, ${price:,}/month  |  from {office['provider']}"),
-             new_x="LMARGIN", new_y="NEXT")
-    pdf.set_y(29)
+    pdf.cell(0, 4.6, ascii_(f"{office['name']}  |  for {office['contact']}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 4.6, ascii_(f"{office['plan']['name']} plan{', on-premises' if onprem else ''}, ${price:,}/month"
+                            f"  |  from {office['provider']}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_y(30)
 
     # ---- tiles
     jobs = m["jobs"]
@@ -200,7 +203,7 @@ def build(d, onprem):
     for i, (big, label, sub) in enumerate(tiles):
         x = 14 + i * (tw + 3)
         pdf.set_fill_color(242, 245, 250)
-        pdf.rect(x, y0, tw, 22, "F")
+        pdf.rect(x, y0, tw, 21, "F")
         pdf.set_xy(x + 3, y0 + 2.5)
         pdf.set_font("Helvetica", "B", 16)
         pdf.set_text_color(*INK)
@@ -211,8 +214,8 @@ def build(d, onprem):
         pdf.set_xy(x + 3, y0 + 14.5)
         pdf.set_font("Helvetica", "", 7)
         pdf.set_text_color(*MUTED)
-        pdf.multi_cell(tw - 6, 3.2, ascii_(sub))
-    pdf.set_y(y0 + 24)
+        pdf.multi_cell(tw - 6, 3.2, ascii_(sub), align="L")
+    pdf.set_y(y0 + 23)
 
     # ---- what the plan paid for
     h2("What your plan covered this month")
@@ -236,39 +239,41 @@ def build(d, onprem):
     pdf.ln(5)
     pdf.set_text_color(*INK)
     for j in jobs.values():
-        pdf.set_font("Helvetica", "", 9)
-        pdf.cell(58, 5, ascii_(j["label"]))
-        pdf.cell(22, 5, f"{j['handled']:,}")
-        pdf.cell(38, 5, f"{j['no_correction_pct']:g}%")
-        pdf.cell(W - 118, 5, ascii_(j["after"]["model"] + ("" if j["after"]["model"] == j["before"]["model"]
+        pdf.set_font("Helvetica", "", 8.6)
+        pdf.cell(58, 4.6, ascii_(j["label"]))
+        pdf.cell(22, 4.6, f"{j['handled']:,}")
+        pdf.cell(38, 4.6, f"{j['no_correction_pct']:g}%")
+        pdf.cell(W - 118, 4.6, ascii_(j["after"]["model"] + ("" if j["after"]["model"] == j["before"]["model"]
                                                             else f" (was {j['before']['model']})")))
-        pdf.ln(5)
+        pdf.ln(4.6)
 
     # ---- changes and incidents
     h2("Changes made this month, and why")
     para(f"The model your assistants ran on, {d['baseline']['model']}, is being retired. We cannot keep running a "
-         f"retired model, so we tested replacements on your saved test set before changing anything.", size=9)
-    pdf.ln(0.8)
+         f"retired model, so we tested replacements on your saved test set before changing anything.")
+    pdf.ln(0.6)
     for line in lines:
         bullet(line)
     h2("Incidents")
     if incident:
-        para(f"{incident['when']}: {incident['what']}", size=9)
+        para(f"{incident['when']}: {incident['what']}")
         bullet(f"How it was caught: the automatic quality check flagged it {incident['detect_min']} minutes after "
                f"the test started. Fixed and back to normal in {incident['fixed_min']} minutes.")
         bullet(f"Effect on your staff: {incident['staff_impact']}")
     else:
-        para("None.", size=9)
+        para("None.")
 
     # ---- cost
     h2("Running cost against budget")
     c = m["cost"]
     cloud = sorted(c["cloud_same_volume"], key=lambda x: x["month_estimate"])
+    power = ("the graphics card's measured draw" if c.get("device") == "gpu"
+             else f"an assumed {c.get('watts')} W for the processor")
     para(f"Model running cost: {money(c['local_total'])} of the {money(c['budget'])} monthly budget "
-         f"(electricity for the graphics card, measured, at ${c['electricity_per_kwh']}/kWh). "
+         f"(electricity: {power}, at ${c['electricity_per_kwh']}/kWh). "
          f"For comparison, the same volume on a cloud model would cost about {money(cloud[0]['month_estimate'])} "
          f"to {money(cloud[-1]['month_estimate'])} a month at today's list prices "
-         f"({', '.join(x['model'] for x in cloud)}).", size=9)
+         f"({', '.join(x['model'] for x in cloud)}).")
 
     # ---- machine (on-prem only)
     if onprem:
@@ -276,23 +281,25 @@ def build(d, onprem):
         rows = [e for (g, _), e in d["checks"].items() if g == "machine"]
         for e in rows:
             pdf.set_fill_color(*STATUS[e["status"]])
-            pdf.rect(15, pdf.get_y() + 1.2, 2.6, 2.6, "F")
+            pdf.rect(15, pdf.get_y() + 1.0, 2.4, 2.4, "F")
             pdf.set_x(19)
-            pdf.set_font("Helvetica", "B", 8.6)
-            pdf.cell(52, 4.6, ascii_(e["check"]))
-            pdf.set_font("Helvetica", "", 8.6)
-            pdf.cell(0, 4.6, ascii_(e["detail"]), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", "B", 8.3)
+            pdf.cell(52, 4.2, ascii_(e["check"]))
+            pdf.set_font("Helvetica", "", 8.3)
+            pdf.cell(0, 4.2, ascii_(e["detail"]), new_x="LMARGIN", new_y="NEXT")
 
     # ---- coming up
     h2("Coming up")
     for line in coming_up(d) or ["No vendor retirements affect you in the next six months."]:
         bullet(line)
 
+    end, pages = pdf.get_y(), pdf.page_no()
     name = "sample-monthly-report-onprem.pdf" if onprem else "sample-monthly-report.pdf"
     config.DOCS.mkdir(exist_ok=True)
     pdf.output(str(config.DOCS / name))
-    over = pdf.get_y() > pdf.h - 13
-    print(f"wrote docs/{name}" + ("  WARNING: text runs into the footer" if over else ""))
+    over = pages > 1 or end > pdf.h - 13
+    print(f"wrote docs/{name} (content ends at {end:.0f} of {pdf.h - 13:.0f} mm)"
+          + ("  WARNING: does not fit on one page" if over else ""))
     return over
 
 

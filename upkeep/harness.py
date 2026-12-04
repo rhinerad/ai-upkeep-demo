@@ -39,6 +39,15 @@ def costs():
     return config.load_toml("costs.toml")
 
 
+def cloud_price(model):
+    """List price (input, output per million tokens) for a cloud model, from data/vendor_dates.toml."""
+    name = model.split("/", 1)[1]
+    for p in config.load_toml("data/vendor_dates.toml")["price"]:
+        if p["model"] == name:
+            return p["input"], p["output"]
+    raise SystemExit(f"no list price for {name} in data/vendor_dates.toml: add it from the vendor's pricing page")
+
+
 def run(task_name, model, prompt, split="test", step="", note=""):
     """Run one task's frozen `split` against `model` with prompt file prompts/<prompt>.txt."""
     import dspy
@@ -55,6 +64,7 @@ def run(task_name, model, prompt, split="test", step="", note=""):
     with dspy.context(lm=lm, adapter=dspy.ChatAdapter()):
         task.predict(program, rows[0])                           # warm-up: load the model before timing
         lm.history.clear()
+        where = llm.device(model)
         with llm.PowerMeter() as meter:
             for i, row in enumerate(rows, 1):
                 t0 = time.perf_counter()
@@ -71,7 +81,16 @@ def run(task_name, model, prompt, split="test", step="", note=""):
     tok_out = sum((h.get("usage") or {}).get("completion_tokens", 0) or 0 for h in lm.history)
     c = costs()["local"]
     total_s = sum(secs)
-    kwh = (meter.mean_watts or 0) * total_s / 3600 / 1000
+    cloud_cost = None
+    if where == "cloud":
+        pin, pout = cloud_price(model)
+        cloud_cost = round((tok_in * pin + tok_out * pout) / 1e6, 4)
+        watts, watts_source = None, "cloud"
+    elif where == "cpu":
+        watts, watts_source = c["cpu_watts_assumed"], "assumed (costs.toml)"
+    else:
+        watts, watts_source = meter.mean_watts, "measured graphics card draw"
+    kwh = (watts or 0) * total_s / 3600 / 1000
     record = {
         "kind": "test_run", "step": step, "note": note, "run_id": run_id, "started": started,
         "task": task_name, "model": model, "model_build": llm.model_digest(model), "prompt": prompt,
@@ -80,8 +99,19 @@ def run(task_name, model, prompt, split="test", step="", note=""):
         "seconds_per_item": round(statistics.median(secs), 3),
         "total_seconds": round(total_s, 1),
         "tokens_in_per_item": round(tok_in / len(recs)), "tokens_out_per_item": round(tok_out / len(recs)),
+        "device": where, "watts": watts, "watts_source": watts_source,
         "gpu_mean_watts": meter.mean_watts, "gpu_max_temp_c": meter.max_temp,
-        "local_cost_per_1000": round(kwh * c["electricity_per_kwh"] / len(recs) * 1000, 4) if meter.mean_watts else None,
+        "local_cost_per_1000": round(kwh * c["electricity_per_kwh"] / len(recs) * 1000, 4) if watts else None,
+        "cloud_cost": cloud_cost,
+        "cloud_cost_per_1000": round(cloud_cost / len(recs) * 1000, 4) if cloud_cost is not None else None,
     }
     llm.unload(model)
     return log(record)
+
+
+def first_failure(model, step="swap"):
+    """When the first gate failed for `model` in a drill step: the moment the problem was detected."""
+    for e in history():
+        if e["kind"] == "gate_check" and e["step"] == step and e["model"] == model and not e["passed"]:
+            return e
+    return None

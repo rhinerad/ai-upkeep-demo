@@ -22,8 +22,14 @@ def minutes(a, b):
 
 
 def gate_lines(gates):
-    return "; ".join(f"{g['label'].lower()} {g['now']:g}{'%' if g['unit'] == '%' else ''}"
-                     f" ({'ok' if g['passed'] else 'FAILED: ' + g['limit']})" for g in gates)
+    """Only what failed, in plain words: 'emails sorted into the right pile 55% (was 67.5%)'."""
+    out = []
+    for g in gates:
+        if g["passed"]:
+            continue
+        u = "%" if g["unit"] == "%" else ""
+        out.append(f"{g['label'].lower()} {g['now']:g}{u} (was {g['baseline']:g}{u})")
+    return "; ".join(out)
 
 
 def main():
@@ -33,7 +39,7 @@ def main():
     cfg = config.load_toml("drill.toml")
     office = config.office()
     day = dt.date.fromisoformat(hist[0]["time"][:10])
-    out = [f"# The model-retirement drill, {day:%B %d, %Y}", "",
+    out = [f"# The model-retirement drill, {day:%B} {day.day}, {day.year}", "",
            f"*{office['name']} is a made-up office. The test results below are real runs of this repo's scripts on "
            f"the sample test sets; nothing was edited by hand. This page is written by "
            f"[scripts/writeup.py](../scripts/writeup.py) from `results/`.*", "",
@@ -41,7 +47,7 @@ def main():
     bad = next((x for x in sw["tried"] if not x["passed"]), None)
     live = next((e for e in hist if e["kind"] == "change_live"), None)
     if bad:
-        alert = next(e for e in hist if e["kind"] == "alert" and e.get("model") == bad["model"])
+        alert = harness.first_failure(bad["model"])
         failed_jobs = [TASKS[j].LABEL.lower() for j, v in bad["jobs"].items() if not v["passed"]]
         out.append(
             f"The office's two assistants ran on **{base['model']}**. In the drill, its vendor retires it. "
@@ -59,9 +65,10 @@ def main():
     for e in hist:
         k = e["kind"]
         if k == "gate_check":
-            res = "passed every gate" if e["passed"] else "**FAILED** a gate"
-            out.append(f"| {t(e['time'])} | {TASKS[e['task']].LABEL} on `{e['model']}` (`{e['prompt']}`): {res}. "
-                       f"{gate_lines(e['gates'])} | automatic check |")
+            res = "passed every check" if e["passed"] else "**failed**: " + gate_lines(e["gates"])
+            where = " on the practice (validation) items" if e.get("split") == "val" else ""
+            out.append(f"| {t(e['time'])} | {TASKS[e['task']].LABEL} on `{e['model']}` (prompt `{e['prompt']}`)"
+                       f"{where}: {res} | automatic check |")
         elif k == "approved":
             out.append(f"| {t(e['time'])} | Baseline recorded: `{e['model']}` is the approved setup | automatic check |")
         elif k == "swap":
@@ -73,9 +80,12 @@ def main():
                        f"| automatic check |")
         elif k == "swap_verified":
             out.append(f"| {t(e['time'])} | `{e['model']}` verified safe on both jobs | automatic check |")
+        elif k == "test_run" and e["step"] == "diagnose" and e["model"] == (bad or {}).get("model"):
+            out.append(f"| {t(e['time'])} | Mistakes of `{e['model']}` listed on the practice (training) "
+                       f"{TASKS[e['task']].ITEM}s, to plan the fix without touching the test set | automatic check |")
         elif k == "test_run" and e["split"] == "val":
-            out.append(f"| {t(e['time'])} | Fix checked on the practice (validation) set: `{e['prompt']}` on "
-                       f"`{e['model']}`, {e['scores']['no_correction']:g}% of items right | upkeep provider |")
+            out.append(f"| {t(e['time'])} | Practice (validation) run: `{e['model']}` with `{e['prompt']}`, "
+                       f"{e['scores']['no_correction']:g}% of items needing no correction | automatic check |")
         elif k == "change_live":
             setup = ", ".join(f"{TASKS[j].LABEL} on `{s['model']}` with `{s['prompt']}`" for j, s in e["setup"].items())
             out.append(f"| {t(e['time'])} | Fixed setup goes live: {setup} | upkeep provider |")
@@ -85,11 +95,17 @@ def main():
             job = TASKS[a["job"]].LABEL
             if a["kind"] == "prompt adjustment":
                 note = cfg.get("fix_notes", {}).get(a["prompt"], "")
-                out.append(f"- **{job}, prompt adjustment** ([prompts/{a['prompt']}.txt](../prompts/{a['prompt']}.txt)). "
-                           f"{note}. Written by looking only at mistakes on the training and validation items, never the "
-                           f"test set. On the validation set, items right went from {a['val_before']['no_correction']:g}% "
-                           f"to {a['val_after']['no_correction']:g}%. On the frozen test set: "
-                           f"{'passed every gate' if a['passed'] else 'still failed: ' + gate_lines([g for g in a['gates'] if not g['passed']])}.")
+                verdict = ("so it was not tried on the test set" if a.get("tested_on") == "validation" else
+                           "On the frozen test set it " + ("passed every gate" if a["passed"] else
+                                                           "still failed: " + gate_lines(a["gates"])))
+                out.append(f"- **{job}, prompt adjustment** ([prompts/{a['prompt']}.txt](../prompts/{a['prompt']}.txt)): "
+                           f"{note[0].upper() + note[1:]}. Written by looking only at mistakes on the training and "
+                           f"validation items, never the test set. On the validation items, items needing no correction "
+                           f"went from {a['val_before']['no_correction']:g}% (new model, old prompt) to "
+                           f"{a['val_after']['no_correction']:g}% (new model, adjusted prompt), against "
+                           f"{a['val_old']['no_correction']:g}% for the old model"
+                           + (f"; it failed the gates there ({gate_lines(a['val_gates'])}), " if not all(
+                               g["passed"] for g in a["val_gates"]) else ". ") + verdict + ".")
             else:
                 out.append(f"- **{job}, a different model** (`{a['model']}`, original prompt): "
                            f"{'passed every gate' if a['passed'] else 'failed: ' + gate_lines([g for g in a['gates'] if not g['passed']])}.")

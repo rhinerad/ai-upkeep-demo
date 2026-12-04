@@ -13,10 +13,23 @@ import urllib.request
 from . import config
 
 
+CLOUD_PREFIXES = ("openai/", "anthropic/", "gemini/")
+
+
+def is_cloud(model):
+    return model.startswith(CLOUD_PREFIXES)
+
+
 def dspy_lm(model, temperature=0.0, max_tokens=700):
-    """A DSPy LM for an Ollama model. Thinking is off so every model answers the same way."""
+    """A DSPy LM for an Ollama model, or for a cloud model named like "gemini/<model id>".
+    Thinking is off so every model answers the same way. Cloud calls cost money, so they are refused
+    unless UPKEEP_ALLOW_CLOUD=1 is set (the key itself comes from the provider's usual environment variable)."""
     import dspy
 
+    if is_cloud(model):
+        if os.environ.get("UPKEEP_ALLOW_CLOUD") != "1":
+            raise SystemExit(f"{model} is a paid cloud model: set UPKEEP_ALLOW_CLOUD=1 to allow the spend")
+        return dspy.LM(model, temperature=temperature, max_tokens=max_tokens, cache=False)
     return dspy.LM("ollama_chat/" + model, api_base=config.OLLAMA_URL, api_key="",
                    temperature=temperature, max_tokens=max_tokens, cache=False, think=False, seed=config.SEED)
 
@@ -35,13 +48,28 @@ def ollama_post(path, body, timeout=120):
 
 def model_digest(model):
     """The exact build of a local model, so the history says precisely what ran."""
+    if is_cloud(model):
+        return None
     for m in ollama_get("/api/tags").get("models", []):
         if m["name"] == model or m["name"] == model + ":latest":
             return m.get("digest", "")[:12]
     return None
 
 
+def device(model):
+    """Where Ollama actually put the loaded model: 'gpu', 'cpu' or 'mixed' ('cloud' for a cloud model)."""
+    if is_cloud(model):
+        return "cloud"
+    for m in ollama_get("/api/ps").get("models", []):
+        if m["name"].split(":latest")[0] == model.split(":latest")[0] or m.get("model") == model:
+            vram, size = m.get("size_vram", 0), m.get("size", 0) or 1
+            return "cpu" if vram == 0 else "gpu" if vram >= size * 0.99 else "mixed"
+    return None
+
+
 def unload(model):
+    if is_cloud(model):
+        return
     with contextlib.suppress(Exception):
         ollama_post("/api/generate", {"model": model, "keep_alive": 0})
 
@@ -86,11 +114,14 @@ def _busy_processes():
         pass
     # Utilization is reported but does not block: an always-on service (for example an image-captioning
     # server) can keep the card busy all day, and this job is light inference only.
+    return found
+
+
+def note_busy_gpu():
     r = gpu_utilization()
     if r is not None and r > 20:
         print(f"note: GPU already {r}% busy with another service; timings will be slower than on a quiet card",
               flush=True)
-    return found
 
 
 def gpu_utilization():
@@ -116,7 +147,11 @@ def _lock_holder(lock):
 
 @contextlib.contextmanager
 def gpu_lock(note="plan 2 upkeep drill"):
-    """Hold the shared GPU lock file (if GPU_LOCK_FILE is set) for the length of a GPU job."""
+    """Hold the shared GPU lock file (if GPU_LOCK_FILE is set) for the length of a GPU job.
+    Does nothing when the models run on the CPU (UPKEEP_DEVICE=cpu)."""
+    if config.DEVICE == "cpu":
+        yield
+        return
     lock = config.GPU_LOCK_FILE
     waited = False
     while True:
@@ -128,6 +163,7 @@ def gpu_lock(note="plan 2 upkeep drill"):
             print(f"GPU in use ({holder or 'busy processes ' + str(busy)}); waiting...", flush=True)
             waited = True
         time.sleep(30)
+    note_busy_gpu()
     if lock:
         with open(lock, "w", encoding="utf-8") as f:
             json.dump({"plan": 2, "pid": os.getpid(), "job": note,

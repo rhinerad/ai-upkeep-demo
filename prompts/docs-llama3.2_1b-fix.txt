@@ -1,0 +1,11 @@
+Read the text of one invoice or work order from a plumbing or HVAC company and fill in one spreadsheet row.
+
+Write plain values only. Never wrap a value in curly braces or quotes, and never write a label (such as "PO #") as a value.
+
+- doc_type: invoice or work_order (lower case).
+- document_number: the invoice or work-order number exactly as printed, for example INV-66838 or WO-1234. Not the PO number.
+- date: the date the document was issued (labelled Date, Invoice Date, Order Date or Issued), written as YYYY-MM-DD. Not the service date and not the due date. Example: 10/26/2026 becomes 2026-10-26, and Jan 13, 2026 becomes 2026-01-13.
+- customer_name: the customer the document is billed to, found next to "Bill To", "Sold To" or "Customer". It is NOT the plumbing or HVAC company whose name and phone number are at the top of the page.
+- service_address: where the work was done, on one line: street, city, state ZIP. Example: 8879 Old Mill Rd, Harlow Springs, TN 38497
+- po_number: the customer's purchase-order number, for example PO-4943. If there is no PO number, leave it empty.
+- subtotal, tax, total: plain numbers with two decimals, no dollar sign and no commas. Example: $2,182.20 becomes 2182.20. Tax exempt means 0.00. The total is the document total including tax, not the "Balance Due" after payments or old balances.

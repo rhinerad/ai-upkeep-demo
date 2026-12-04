@@ -39,7 +39,8 @@ def main():
         if fx.get("needed"):
             att = [a for a in fx["attempts"] if a["job"] == job]
             for a in att:
-                cols.append((f"Fix: {a['kind']} ({a['model']})", a["gates"], a["passed"]))
+                where = " - practice items only, not good enough to test" if a.get("tested_on") == "validation" else ""
+                cols.append((f"Fix: {a['kind']} ({a['model']}{where})", a["gates"], a["passed"]))
         md.append(f"**{task.LABEL}** (frozen test set, {base['jobs'][job]['run']['scores']['items']} {task.ITEM}s)\n")
         md.append("| Gate | " + " | ".join(c[0] for c in cols) + " |")
         md.append("|---|" + "---|" * len(cols))
@@ -53,7 +54,7 @@ def main():
 
     extra = []
     if bad:
-        alert = next(e for e in hist if e["kind"] == "alert" and e.get("model") == bad["model"])
+        alert = harness.first_failure(bad["model"])
         live = next((e for e in hist if e["kind"] == "change_live"), None)
         board["minutes_swap_to_detection"] = minutes(bad["swapped_at"], alert["time"])
         board["minutes_swap_to_fixed"] = minutes(bad["swapped_at"], live["time"]) if live else None
@@ -76,8 +77,10 @@ def main():
                          f"(estimate) | {extra_wrong:+,} (of {vol:,}; {b['no_correction']:g}% -> {n['no_correction']:g}% "
                          f"needing no correction on the test set) |")
             if job == "email":
-                extra.append(f"| ...of which urgent jobs missed (estimate) | {est[job]['extra_urgent_missed']:+,} "
-                             f"(test set is 1/4 urgent, more than a real inbox, so this is on the high side) |")
+                u = est[job]["extra_urgent_missed"]
+                extra.append(f"| ...of which urgent jobs missed (estimate) | {u:+,} " + (
+                    "(the test set is 1/4 urgent, more than a real inbox, so this is on the high side) |" if u
+                    else "(urgent jobs missed did not change on the test set) |"))
         board["month_estimate"] = est
     md.append("| | |\n|---|---|")
     md += extra
@@ -88,6 +91,59 @@ def main():
     print("\n".join(md))
     chart(base, sw, fx)
     site_card(board, month)
+    readme(md, findings(base, sw, fx, board, month))
+
+
+def findings(base, sw, fx, board, month):
+    out = []
+    bad = next((t for t in sw["tried"] if not t["passed"]), None)
+    safe = [t["model"] for t in sw["tried"] if t["passed"]]
+    if safe:
+        out.append(f"**Not every swap breaks something.** {', '.join(safe)} passed every gate with no change at all: "
+                   f"a \"swap verified safe\" month, which is also what the plan pays for.")
+    if bad:
+        fails = []
+        for job, res in bad["jobs"].items():
+            for g in res["gates"]:
+                if not g["passed"]:
+                    u = "%" if g["unit"] == "%" else ""
+                    fails.append(f"{g['label'].lower()} went from {g['baseline']:g}{u} to {g['now']:g}{u}")
+        out.append(f"**A drop-in replacement was not safe.** Swapping {base['model']} for {bad['model']}, with the "
+                   f"prompt unchanged: " + "; ".join(fails) + ".")
+        out.append(f"**The check caught it in {board['minutes_swap_to_detection']:g} minutes, with no person "
+                   f"involved,** while the old model was still serving the office. Had the swap gone live unnoticed, "
+                   f"that is an estimated " + ", ".join(
+                       f"{v['extra_items_needing_correction']:,} more {TASKS[j].ITEM}s" for j, v in
+                       board["month_estimate"].items() if v["extra_items_needing_correction"] > 0)
+                   + f" a month needing correction at the sample volume ({month['period']}, simulated).")
+    if fx.get("needed"):
+        for a in fx["attempts"]:
+            res = "passed every gate" if a["passed"] else "still failed a gate"
+            what = "A prompt adjustment written from training items only" if a["kind"] == "prompt adjustment" \
+                else f"Switching to {a['model']}"
+            if a.get("tested_on") == "validation":
+                res = ("was not enough: on the practice (validation) items it still failed the gates against the "
+                       "old model, so it never went near the test set")
+            out.append(f"**{what}** for the {TASKS[a['job']].LABEL.lower()}: {res}.")
+        if fx.get("passed") and board.get("minutes_swap_to_fixed") is not None:
+            out.append(f"**From swap to a fixed setup in service: {board['minutes_swap_to_fixed']:g} minutes.**")
+    return out
+
+
+def readme(table_md, bullets):
+    p = config.ROOT / "README.md"
+    if not p.exists():
+        return
+    s = p.read_text(encoding="utf-8")
+
+    def put(s, tag, body):
+        a, b = f"<!-- {tag}:start -->", f"<!-- {tag}:end -->"
+        i, j = s.index(a) + len(a), s.index(b)
+        return s[:i] + "\n" + body + "\n" + s[j:]
+
+    s = put(s, "results", "\n".join(table_md))
+    s = put(s, "findings", "\n".join(f"- {b}" for b in bullets))
+    p.write_text(s, encoding="utf-8", newline="\n")
 
 
 def chart(base, sw, fx):

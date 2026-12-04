@@ -13,3 +13,15 @@ candidates = ["llama3.2:1b", "granite3.3:8b", "qwen3:8b"]
 #     (prompts/<job>-<candidate>-fix.txt), checked on the validation split, then on the frozen test set;
 #  2. if that still fails a gate, a different replacement model with the original prompt.
 fallback_model = "qwen2.5:7b"
+
+[cloud]
+# The same drill for a cloud model version change. Not run yet: it needs an API key and Rhine's OK to spend.
+# gemini-3.1-flash-lite retires 2027-05-07 and Google names gemini-3.5-flash-lite as its replacement
+# (data/vendor_dates.toml). Estimate the cost first: python scripts/cloud_drill.py --estimate
+retiring_model = "gemini/gemini-3.1-flash-lite"
+replacement = "gemini/gemini-3.5-flash-lite"
+
+[fix_notes]
+# One plain-English line per prompt adjustment, used in the report and the write-up.
+"email-llama3.2_1b-fix" = "we rewrote its instructions as short, plain steps with the exact sentences each reply needs, and told it never to answer junk mail"
+"docs-llama3.2_1b-fix" = "we rewrote its instructions to say exactly how each column must look: plain numbers, dates as YYYY-MM-DD, and the customer being billed rather than the company at the top of the page"

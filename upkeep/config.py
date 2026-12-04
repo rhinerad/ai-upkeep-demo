@@ -15,6 +15,8 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 SEED = int(os.environ.get("SEED", "7"))
 # Optional: a lock file shared by every project that uses the GPU. The drill takes it while models run.
 GPU_LOCK_FILE = os.environ.get("GPU_LOCK_FILE", "")
+# "cpu" when the Ollama server runs models on the processor only (then the GPU lock is not taken).
+DEVICE = os.environ.get("UPKEEP_DEVICE", "gpu").lower()
 
 
 def load_toml(name):

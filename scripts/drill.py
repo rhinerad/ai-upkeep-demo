@@ -137,17 +137,33 @@ def fix(cfg):
         done = None
         if (config.PROMPTS / f"{fix_prompt}.txt").exists():
             # Show the adjustment on the validation split first (this is the split it was written against).
+            # The adjustment is judged on the validation split first, against the old model on the same items.
+            # Only one that passes the gates there is worth a run on the frozen test set.
+            val_old = harness.run(job, base["model"], f"{job}-office", split="val", step="fix",
+                                  note="validation, old model (the bar to meet)")
             val_before = harness.run(job, cand, f"{job}-office", split="val", step="fix",
                                      note="validation, original prompt")
             val_after = harness.run(job, cand, fix_prompt, split="val", step="fix",
                                     note="validation, adjusted prompt")
-            r = test_and_gate(job, cand, fix_prompt, base["jobs"][job]["run"]["scores"], "fix",
-                              "prompt adjustment, frozen test set")
-            attempts.append({"job": job, "kind": "prompt adjustment", "model": cand, "prompt": fix_prompt,
-                             "val_before": val_before["scores"], "val_after": val_after["scores"],
-                             "passed": r["passed"], "gates": r["gates"], "run_id": r["run"]["run_id"]})
-            if r["passed"]:
-                done = {"model": cand, "prompt": fix_prompt, "result": r}
+            val_gates = gates.check(job, val_after["scores"], val_old["scores"])
+            harness.log({"kind": "gate_check", "step": "fix_validation", "task": job, "model": cand,
+                         "prompt": fix_prompt, "run_id": val_after["run_id"], "passed": gates.passed(val_gates),
+                         "gates": val_gates, "split": "val"})
+            attempt = {"job": job, "kind": "prompt adjustment", "model": cand, "prompt": fix_prompt,
+                       "val_old": val_old["scores"], "val_before": val_before["scores"],
+                       "val_after": val_after["scores"], "val_gates": val_gates, "passed": False,
+                       "gates": val_gates, "tested_on": "validation"}
+            if gates.passed(val_gates):
+                r = test_and_gate(job, cand, fix_prompt, base["jobs"][job]["run"]["scores"], "fix",
+                                  "prompt adjustment, frozen test set")
+                attempt.update({"passed": r["passed"], "gates": r["gates"], "run_id": r["run"]["run_id"],
+                                "tested_on": "test"})
+                if r["passed"]:
+                    done = {"model": cand, "prompt": fix_prompt, "result": r}
+            else:
+                print(f"== {job}: the prompt adjustment fails the gates on the validation items; "
+                      f"not spending a test run on it")
+            attempts.append(attempt)
         if not done:
             fb = cfg["fallback_model"]
             r = test_and_gate(job, fb, f"{job}-office", base["jobs"][job]["run"]["scores"], "fix",

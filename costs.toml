@@ -6,7 +6,12 @@ electricity_per_kwh = 0.13
 # Only the graphics card's measured draw is counted (sampled from nvidia-smi during each test run), not the
 # rest of the PC. On a card shared with other work the reading includes that work too. Either way the cost
 # is so small that it does not change any decision; the hardware itself is the real cost of the local option.
+# When the models run on the processor only (no graphics card), the draw is not measured. Assumption: a
+# desktop processor working flat out draws about 65 W more than when idle.
+cpu_watts_assumed = 65
 
 [budget]
 # The client's monthly budget for model running costs (cloud usage or electricity), US dollars.
 monthly_model_spend = 25.00
+# Hard stop for the optional cloud drill (scripts/cloud_drill.py), US dollars.
+cloud_drill_cap = 10.00

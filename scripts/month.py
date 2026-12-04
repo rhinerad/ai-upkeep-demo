@@ -98,6 +98,8 @@ def main():
         "cost": {"local_total": round(sum(v["local_cost"] for v in jobs.values()), 2),
                  "budget": config.load_toml("costs.toml")["budget"]["monthly_model_spend"],
                  "electricity_per_kwh": config.load_toml("costs.toml")["local"]["electricity_per_kwh"],
+                 "device": after[next(iter(after))]["run"].get("device"),
+                 "watts": after[next(iter(after))]["run"].get("watts"),
                  "cloud_same_volume": cloud},
         "regression_caught": sw.get("regression"),
     }

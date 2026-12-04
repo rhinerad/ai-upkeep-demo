@@ -1,0 +1,88 @@
+{
+ "period": "December 2026",
+ "year": 2026,
+ "month": 12,
+ "workdays": 23,
+ "change_day": "2026-12-04",
+ "simulated_volume": true,
+ "jobs": {
+  "email": {
+   "label": "Email sorting assistant",
+   "item": "email",
+   "handled": 1240,
+   "no_correction_pct": 72.9,
+   "needing_correction": 336,
+   "before": {
+    "model": "qwen2.5:1.5b",
+    "prompt": "email-office",
+    "items": 151,
+    "no_correction": 40.0
+   },
+   "after": {
+    "model": "qwen2.5:7b",
+    "prompt": "email-office",
+    "items": 1089,
+    "no_correction": 77.5
+   },
+   "local_cost": 0.04,
+   "tokens_per_item": {
+    "in": 1238,
+    "out": 78
+   }
+  },
+  "docs": {
+   "label": "Paperwork-to-spreadsheet assistant",
+   "item": "document",
+   "handled": 400,
+   "no_correction_pct": 93.3,
+   "needing_correction": 27,
+   "before": {
+    "model": "qwen2.5:1.5b",
+    "prompt": "docs-office",
+    "items": 48,
+    "no_correction": 81.2
+   },
+   "after": {
+    "model": "qwen2.5:7b",
+    "prompt": "docs-office",
+    "items": 352,
+    "no_correction": 95.0
+   },
+   "local_cost": 0.02,
+   "tokens_per_item": {
+    "in": 2170,
+    "out": 124
+   }
+  }
+ },
+ "cost": {
+  "local_total": 0.06,
+  "budget": 25.0,
+  "electricity_per_kwh": 0.13,
+  "device": "cpu",
+  "watts": 65,
+  "cloud_same_volume": [
+   {
+    "vendor": "OpenAI",
+    "model": "gpt-6-luna",
+    "month_estimate": 0.31
+   },
+   {
+    "vendor": "Anthropic",
+    "model": "claude-haiku-5-5",
+    "month_estimate": 0.31
+   },
+   {
+    "vendor": "Google",
+    "model": "gemini-3.1-flash-lite",
+    "month_estimate": 0.82
+   },
+   {
+    "vendor": "Google",
+    "model": "gemini-3.5-flash-lite",
+    "month_estimate": 1.09
+   }
+  ]
+ },
+ "regression_caught": "llama3.2:1b"
+}

@@ -84,7 +84,7 @@ code{{font-size:12.5px}}
         failed = [g for g in e["gates"] if not g["passed"]]
         pc = lambda g: "%" if g["unit"] == "%" else ""  # noqa: E731
         detail = "all passed" if not failed else "; ".join(
-            f"{g['label']}: {g['now']:g}{pc(g)} (was {g['baseline']:g}{pc(g)})" for g in failed)
+            f"{g['label']}: {g['now']:g}{pc(g)} (old model: {g['baseline']:g}{pc(g)})" for g in failed)
         p.append(f"<tr><td>{badge('green' if e['passed'] else 'red')}</td><td class='t'>{fmt_time(e['time'])}</td>"
                  f"<td>{TASKS[e['task']].LABEL}{' <i>(practice items)</i>' if e.get('split') == 'val' else ''}"
                  f"</td><td><code>{html.escape(e['model'])}</code><br>"

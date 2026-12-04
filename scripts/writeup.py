@@ -28,7 +28,7 @@ def gate_lines(gates):
         if g["passed"]:
             continue
         u = "%" if g["unit"] == "%" else ""
-        out.append(f"{g['label'].lower()} {g['now']:g}{u} (was {g['baseline']:g}{u})")
+        out.append(f"{g['label'].lower()} {g['now']:g}{u} (old model: {g['baseline']:g}{u})")
     return "; ".join(out)
 
 
@@ -118,7 +118,18 @@ def main():
             "missed must not rise, documents fully right may not drop more than 2 points, no row may break the "
             "spreadsheet.",
             "- **Nothing goes live until every gate passes.** A failed swap costs the office nothing, because the old "
-            "model keeps working until the new setup is proven.", ""]
+            "model keeps working until the new setup is proven.", "",
+            "## What changed while the drill was running", "",
+            "Recorded here so nothing is hidden:", "",
+            "- The drill was started on a graphics card shared with other work, then moved to the processor only "
+            "before any result was recorded, because the card was busy for hours. Every recorded run used the "
+            "processor.",
+            "- After the diagnosis, one check of the adjusted prompts was run on the practice (validation) items "
+            "outside this history, while the prompts were being written. It gave the same verdict as the recorded "
+            "run: not good enough. Because of it, the rule \"an adjusted prompt must pass the gates on the practice "
+            "items before it may be run on the test set\" was added to the fix step before the fix step ran. The "
+            "rule only decides whether to spend a test run; it cannot make a result look better.",
+            "- Smoke tests of the harness itself also ran on practice items outside this history.", ""]
     (config.DOCS / "retirement-drill.md").write_text("\n".join(out), encoding="utf-8", newline="\n")
     print("wrote docs/retirement-drill.md")
 

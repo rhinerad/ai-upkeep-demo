@@ -33,14 +33,18 @@ def main():
     stage += [(f"Swap to {t['model']}", t) for t in sw["tried"]]
     board = {"retiring_model": base["model"], "candidates_tried": [t["model"] for t in sw["tried"]],
              "regression_model": sw["regression"], "jobs": {}}
+    runs = {e["run_id"]: e for e in hist if e["kind"] == "test_run"}
     md = []
     for job, task in TASKS.items():
-        cols = [(n, s["jobs"][job]["gates"], s["jobs"][job]["passed"]) for n, s in stage]
+        # (label, gates, passed, test run) for every stage that ran on the frozen test set
+        cols = [(n, s["jobs"][job]["gates"], s["jobs"][job]["passed"], s["jobs"][job]["run"]) for n, s in stage]
+        practice = []
         if fx.get("needed"):
-            att = [a for a in fx["attempts"] if a["job"] == job]
-            for a in att:
-                where = " - practice items only, not good enough to test" if a.get("tested_on") == "validation" else ""
-                cols.append((f"Fix: {a['kind']} ({a['model']}{where})", a["gates"], a["passed"]))
+            for a in (a for a in fx["attempts"] if a["job"] == job):
+                if a.get("tested_on") == "validation":
+                    practice.append(a)
+                else:
+                    cols.append((f"Fix: {a['kind']} ({a['model']})", a["gates"], a["passed"], runs[a["run_id"]]))
         md.append(f"**{task.LABEL}** (frozen test set, {base['jobs'][job]['run']['scores']['items']} {task.ITEM}s)\n")
         md.append("| Gate | " + " | ".join(c[0] for c in cols) + " |")
         md.append("|---|" + "---|" * len(cols))
@@ -48,9 +52,20 @@ def main():
             cells = [fmt(c[1][i]["now"], g["unit"]) + ("" if c[1][i]["passed"] else " **FAIL**") for c in cols]
             md.append(f"| {g['label']} ({g['limit'].split(' below')[0].replace('no more than', 'max drop') if 'below' in g['limit'] else g['limit']}) | "
                       + " | ".join(cells) + " |")
-        md.append("| **All gates** | " + " | ".join("pass" if c[2] else "**FAIL**" for c in cols) + " |\n")
-        board["jobs"][job] = [{"stage": c[0], "passed": c[2], "gates": {g["metric"]: g["now"] for g in c[1]}}
-                              for c in cols]
+        md.append("| **All gates** | " + " | ".join("pass" if c[2] else "**FAIL**" for c in cols) + " |")
+        md.append("| Seconds per item (median, processor only) | " + " | ".join(
+            f"{c[3]['seconds_per_item']:.1f}" for c in cols) + " |\n")
+        for a in practice:
+            md.append(f"Also tried first: a prompt adjustment for {a['model']} ([prompts/{a['prompt']}.txt]"
+                      f"(prompts/{a['prompt']}.txt)), written from training items only. On the {a['val_old']['items']} "
+                      f"practice (validation) {task.ITEM}s it left {a['val_after']['no_correction']:g}% needing no "
+                      f"correction, against {a['val_old']['no_correction']:g}% for the old model, and failed the gates "
+                      f"there, so it was never run on the test set.\n")
+        board["jobs"][job] = [{"stage": c[0], "passed": c[2], "gates": {g["metric"]: g["now"] for g in c[1]},
+                               "seconds_per_item": c[3]["seconds_per_item"]} for c in cols]
+        board["jobs"][job] += [{"stage": f"Prompt adjustment ({a['model']}), practice items only", "passed": False,
+                                "validation_no_correction": a["val_after"]["no_correction"],
+                                "validation_old_model": a["val_old"]["no_correction"]} for a in practice]
 
     extra = []
     if bad:
@@ -86,12 +101,49 @@ def main():
     md += extra
     md.append(f"\nMonthly volume is the simulated {month['period']} at the volume assumptions in `office.toml` "
               f"({month['workdays']} working days).")
+    md += local_vs_cloud(fx, runs, board)
     (config.RESULTS / "scoreboard.json").write_text(json.dumps(board, indent=1), encoding="utf-8", newline="\n")
     (config.RESULTS / "scoreboard.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(md))
     chart(base, sw, fx)
     site_card(board, month)
     readme(md, findings(base, sw, fx, board, month))
+
+
+def local_vs_cloud(fx, runs, board):
+    """The setup now in service, local, next to cloud models at list price. The cloud column is an estimate
+    from the local run's token counts: the cloud drill has not been run (it needs a key and an OK to spend)."""
+    if not fx.get("passed"):
+        return []
+    prices = config.load_toml("data/vendor_dates.toml")
+    cloud = [p for p in prices["price"] if p["model"] in ("gpt-6-luna", "claude-haiku-5-5", "gemini-3.5-flash-lite")]
+    out = ["", f"**Local or cloud, per 1,000 items** (the setup now in service; cloud list prices checked "
+               f"{prices['checked_on']})", "",
+           "| | " + " | ".join(TASKS[j].LABEL for j in fx["live"]) + " |", "|---|" + "---|" * len(fx["live"])]
+    live_runs = {}
+    for j, v in fx["live"].items():
+        live_runs[j] = next(r for r in reversed(list(runs.values())) if r["task"] == j and r["model"] == v["model"]
+                            and r["prompt"] == v["prompt"] and r["split"] == "test")
+    out.append("| Local: share needing no correction (measured) | " + " | ".join(
+        f"{live_runs[j]['scores']['no_correction']:g}%" for j in live_runs) + " |")
+    out.append("| Local: seconds per item (measured, processor only) | " + " | ".join(
+        f"{live_runs[j]['seconds_per_item']:.1f}" for j in live_runs) + " |")
+    out.append("| Local: electricity per 1,000 items (assumed 65 W) | " + " | ".join(
+        f"${live_runs[j]['local_cost_per_1000']:.2f}" for j in live_runs) + " |")
+    board["local_vs_cloud"] = {j: {"no_correction": r["scores"]["no_correction"], "seconds": r["seconds_per_item"],
+                                   "local_per_1000": r["local_cost_per_1000"]} for j, r in live_runs.items()}
+    for p in cloud:
+        cells = []
+        for j, r in live_runs.items():
+            c = (r["tokens_in_per_item"] * p["input"] + r["tokens_out_per_item"] * p["output"]) / 1e6 * 1000
+            cells.append(f"${c:.2f}")
+            board["local_vs_cloud"][j][f"cloud_{p['model']}_per_1000"] = round(c, 3)
+        out.append(f"| Cloud {p['model']}: cost per 1,000 items (estimate at list price) | " + " | ".join(cells) + " |")
+    out.append("| Cloud: share needing no correction | " + " | ".join("not measured" for _ in live_runs) + " |")
+    out.append("\nThe local option's real cost is the hardware and its upkeep, not electricity. The cloud accuracy "
+               "is not measured because the cloud drill has not been run (it needs an API key and an OK to spend; "
+               "estimated cost in `results/cloud_estimate.json`).")
+    return out
 
 
 def findings(base, sw, fx, board, month):
@@ -117,16 +169,29 @@ def findings(base, sw, fx, board, month):
                        board["month_estimate"].items() if v["extra_items_needing_correction"] > 0)
                    + f" a month needing correction at the sample volume ({month['period']}, simulated).")
     if fx.get("needed"):
-        for a in fx["attempts"]:
-            res = "passed every gate" if a["passed"] else "still failed a gate"
-            what = "A prompt adjustment written from training items only" if a["kind"] == "prompt adjustment" \
-                else f"Switching to {a['model']}"
-            if a.get("tested_on") == "validation":
-                res = ("was not enough: on the practice (validation) items it still failed the gates against the "
-                       "old model, so it never went near the test set")
-            out.append(f"**{what}** for the {TASKS[a['job']].LABEL.lower()}: {res}.")
+        tried_prompt = [a for a in fx["attempts"] if a["kind"] == "prompt adjustment"]
+        if tried_prompt and not any(a["passed"] for a in tried_prompt):
+            out.append(f"**A prompt adjustment was not enough.** Rewritten instructions for {tried_prompt[0]['model']}, "
+                       f"written from training items only, still failed the gates on the practice (validation) items "
+                       f"for both assistants, so they never went near the test set.")
+        if fx.get("passed"):
+            parts = []
+            for j, v in fx["live"].items():
+                b = base["jobs"][j]["run"]
+                now = next(r for r in board["jobs"][j] if r["stage"].startswith("Fix: different model")
+                           or r["stage"].startswith("Fix: prompt"))
+                parts.append(f"{TASKS[j].ITEM}s needing no correction {b['scores']['no_correction']:g}% -> "
+                             f"{v['scores']['no_correction']:g}%, {b['seconds_per_item']:.1f} -> "
+                             f"{now['seconds_per_item']:.1f} seconds each")
+            models = sorted({v["model"] for v in fx["live"].values()})
+            out.append(f"**The fix that passed: a different model, {', '.join(models)}, with the original prompts.** "
+                       f"It is better than the retired model on every gate, and slower on an ordinary processor: "
+                       + "; ".join(parts) + ".")
         if fx.get("passed") and board.get("minutes_swap_to_fixed") is not None:
-            out.append(f"**From swap to a fixed setup in service: {board['minutes_swap_to_fixed']:g} minutes.**")
+            out.append(f"**From swap to a fixed setup in service: {board['minutes_swap_to_fixed']:.0f} minutes**, "
+                       f"including the diagnosis on training items, the prompt adjustment that did not pass, and the "
+                       f"larger model working through both test sets on the processor. Staff were on the old model "
+                       f"the whole time.")
     return out
 
 
@@ -192,7 +257,8 @@ def site_card(board, month):
         est = board["month_estimate"]
         total = sum(v["extra_items_needing_correction"] for v in est.values())
         headline = (f"A model swap that would have put about {total:,} more items a month in front of staff for "
-                    f"correction was caught in {mins:g} minutes, before anyone saw it")
+                    f"correction (estimate at a sample office's volume) was caught in {mins:g} minutes, before anyone "
+                    f"saw it")
     else:
         headline = "Model swap verified safe: every quality gate held"
     card = {"title": "AI upkeep: model-retirement drill and monthly report",

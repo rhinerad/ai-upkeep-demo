@@ -73,6 +73,14 @@ def spend():
 
 
 def machine():
+    try:
+        import psutil
+        vm = psutil.virtual_memory()
+        status = "green" if vm.percent < 85 else "amber" if vm.percent < 95 else "red"
+        check("Computer memory", status, f"{vm.used / 2**30:.0f} of {vm.total / 2**30:.0f} GB in use", group="machine",
+              ram_pct=vm.percent)
+    except ImportError:
+        pass
     g = llm.gpu_reading()
     if g:
         t = g["temp_c"]
@@ -112,7 +120,8 @@ def backup():
             if hashlib.sha256(got).digest() != hashlib.sha256(data[:len(got)]).digest():
                 bad += 1
     check("Backup restores", "green" if not bad else "red",
-          f"{len(files)} files backed up and read back; {bad} did not match", group="machine",
+          f"{len(files)} files backed up, all read back intact" if not bad else
+          f"{len(files)} files backed up; {bad} did not read back intact", group="machine",
           files=len(files), mismatched=bad)
 
 

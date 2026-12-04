@@ -5,6 +5,7 @@ Every run appends one line to results/history.jsonl and saves every answer to re
 import datetime as dt
 import hashlib
 import json
+import re
 import statistics
 import time
 
@@ -23,6 +24,17 @@ def log(event):
     with open(config.HISTORY, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(event, ensure_ascii=False) + "\n")
     return event
+
+
+_ADDR = re.compile(r"[A-Za-z0-9._%+-]+@(?![A-Za-z0-9.-]*example\.(?:com|org)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+                   r"|https?://(?!(?:www\.)?example\.(?:com|org)\b)[^\s\"'\\]+"
+                   r"|\bwww\.(?!example\.)[A-Za-z0-9-]+\.[A-Za-z]{2,}[^\s\"'\\]*")
+
+
+def scrub(text):
+    """Models sometimes invent email addresses or links that could belong to a real business. Saved answers
+    replace any address that is not on example.com/.org with a marker. Scoring happens before this."""
+    return _ADDR.sub("[address removed]", text) if isinstance(text, str) else text
 
 
 def history():
@@ -76,7 +88,7 @@ def run(task_name, model, prompt, split="test", step="", note=""):
                       f"{rec['seconds']:5.2f}s", flush=True)
     with open(config.RUNS / f"{run_id}.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for r in recs:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            f.write(scrub(json.dumps(r, ensure_ascii=False)) + "\n")
     tok_in = sum((h.get("usage") or {}).get("prompt_tokens", 0) or 0 for h in lm.history)
     tok_out = sum((h.get("usage") or {}).get("completion_tokens", 0) or 0 for h in lm.history)
     c = costs()["local"]

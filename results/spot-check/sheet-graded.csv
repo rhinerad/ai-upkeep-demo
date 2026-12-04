@@ -1,0 +1,21 @@
+#,assistant,item,what the assistant did,result (answer key),what was wrong
+1,Email sorting assistant,ur017,"sorted as urgent_job; drafted: Dear Sam,  Thank you for reaching out. Please shut off the main water valve immediately to...",PASS,
+2,Email sorting assistant,ur002,"sorted as urgent_job; drafted: Dear Customer,  Safety first: please shut off the main water valve and evacuate if there's...",PASS,
+3,Email sorting assistant,bi013,"sorted as billing; drafted: Thank you for your message, Marcus. Our office manager will review your request and send t...",PASS,
+4,Email sorting assistant,bi001,"sorted as billing; drafted: Thank you for reaching out, Tasha. We appreciate your prompt communication. Could you plea...",PASS,
+5,Paperwork-to-spreadsheet assistant,doc169,document_number=INV-14806; date=2026-09-09; total=658.00,PASS,
+6,Paperwork-to-spreadsheet assistant,doc057,document_number=WO93778; date=2026-01-29; total=2553.00,FAIL,po_number wrong
+7,Paperwork-to-spreadsheet assistant,doc085,document_number=INV-45472; date=2026-10-22; total=1025.52,PASS,
+8,Paperwork-to-spreadsheet assistant,doc008,document_number=IN18305; date=2026-02-20; total=2002.70,PASS,
+9,Paperwork-to-spreadsheet assistant,doc103,document_number=INV-29407; date=2026-07-30; total=2599.07,PASS,
+10,Paperwork-to-spreadsheet assistant,doc000,document_number=INV-66838; date=2026-10-26; total=270.95,PASS,
+11,Email sorting assistant,ur053,"sorted as urgent_job; drafted: Dear Tasha,  Thank you for reaching out. Please shut off the main water valve immediately ...",PASS,
+12,Email sorting assistant,qu056,"sorted as quote_request; drafted: Thank you for your message, Sarah. To provide an accurate quote, we'll need photos of the ...",PASS,
+13,Email sorting assistant,qu002,"sorted as quote_request; drafted: Thank you for your message, Marcus. To provide an estimate for your repiping needs, we'll ...",PASS,
+14,Paperwork-to-spreadsheet assistant,doc009,document_number=INV-22337; date=2026-05-10; total=2917.10,PASS,
+15,Paperwork-to-spreadsheet assistant,doc001,document_number=JOB-18229; date=2026-04-07; total=1483.50,FAIL,po_number wrong
+16,Email sorting assistant,qu003,"sorted as quote_request; drafted: Thank you for your message, Hannah. To provide an estimate, we'll need photos of the curre...",PASS,
+17,Paperwork-to-spreadsheet assistant,doc239,document_number=INV-74069; date=2026-08-12; total=19.16,PASS,
+18,Paperwork-to-spreadsheet assistant,doc026,document_number=44071; date=2026-07-10; total=701.39,PASS,
+19,Email sorting assistant,qu051,"sorted as quote_request; drafted: Thank you for your message, John. We understand your frustration. To provide you with a qu...",PASS,
+20,Paperwork-to-spreadsheet assistant,doc033,document_number=JOB-13306; date=2026-03-26; total=2359.90,PASS,

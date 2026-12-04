@@ -144,6 +144,8 @@ class Report(FPDF):
 def build(d, onprem):
     office, m = d["office"], d["month"]
     pdf = Report(format="Letter")
+    # Fixed creation date (the last recorded event), so the same results always give a byte-identical PDF.
+    pdf.set_creation_date(dt.datetime.fromisoformat(d["hist"][-1]["time"]))
     pdf.set_auto_page_break(False)
     pdf.set_margins(14, 12, 14)
     pdf.add_page()
@@ -258,7 +260,8 @@ def build(d, onprem):
     if incident:
         para(f"{incident['when']}: {incident['what']}")
         bullet(f"How it was caught: the automatic quality check flagged it {incident['detect_min']} minutes after "
-               f"the test started. Fixed and back to normal in {incident['fixed_min']} minutes.")
+               f"the test started. A fixed setup that passed every check was in service "
+               f"{incident['fixed_min']} minutes after the test started.")
         bullet(f"Effect on your staff: {incident['staff_impact']}")
     else:
         para("None.")
@@ -279,14 +282,20 @@ def build(d, onprem):
     if onprem:
         h2("Your AI machine")
         rows = [e for (g, _), e in d["checks"].items() if g == "machine"]
-        for e in rows:
+        half = (len(rows) + 1) // 2
+        col_w = W / 2
+        y_top = pdf.get_y()
+        for i, e in enumerate(rows):                       # two columns, to keep the report to one page
+            x = 14 + (col_w if i >= half else 0)
+            y = y_top + (i % half) * 4.4
             pdf.set_fill_color(*STATUS[e["status"]])
-            pdf.rect(15, pdf.get_y() + 1.0, 2.4, 2.4, "F")
-            pdf.set_x(19)
-            pdf.set_font("Helvetica", "B", 8.3)
-            pdf.cell(52, 4.2, ascii_(e["check"]))
-            pdf.set_font("Helvetica", "", 8.3)
-            pdf.cell(0, 4.2, ascii_(e["detail"]), new_x="LMARGIN", new_y="NEXT")
+            pdf.rect(x + 1, y + 1.0, 2.4, 2.4, "F")
+            pdf.set_xy(x + 5, y)
+            pdf.set_font("Helvetica", "B", 8.1)
+            pdf.cell(40, 4.2, ascii_(e["check"]))
+            pdf.set_font("Helvetica", "", 8.1)
+            pdf.cell(col_w - 46, 4.2, ascii_(e["detail"]))
+        pdf.set_xy(14, y_top + half * 4.4)
 
     # ---- coming up
     h2("Coming up")

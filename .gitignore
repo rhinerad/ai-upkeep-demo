@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+finetune/
+unsloth_compiled_cache/
+*.gguf
+*.safetensors
+
+*.log
+
+# real backups made by the backup check (settings and history copies)
+backups/

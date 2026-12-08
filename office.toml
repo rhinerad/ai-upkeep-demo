@@ -8,10 +8,8 @@ contact = "Teresa Okafor, office manager"
 provider = "Rhine, AI systems upkeep"   # who sends the report
 
 [plan]
-# Monthly upkeep plan the client is on (prices from the business plan).
+# Monthly upkeep plan the client is on. The plan's price is left out: public outputs show no prices.
 name = "Standard"
-cloud_price = 1000
-onprem_price = 1500
 
 [volume]
 # Assumed monthly volume for this size of office. Used to simulate the sample month and to put

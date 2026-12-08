@@ -182,9 +182,8 @@ def build(d, onprem):
     pdf.set_font("Helvetica", "B", 15)
     pdf.cell(0, 7, ascii_(f"AI upkeep report - {m['period']}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 8.8)
-    price = office["plan"]["onprem_price" if onprem else "cloud_price"]
     pdf.cell(0, 4.6, ascii_(f"{office['name']}  |  for {office['contact']}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 4.6, ascii_(f"{office['plan']['name']} plan{', on-premises' if onprem else ''}, ${price:,}/month"
+    pdf.cell(0, 4.6, ascii_(f"{office['plan']['name']} plan{', on-premises' if onprem else ''}"
                             f"  |  from {office['provider']}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_y(30)
 

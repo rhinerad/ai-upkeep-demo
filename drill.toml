@@ -1,0 +1,32 @@
+# The model-retirement drill. Fixed before any test was run, so the result can't be picked after the fact.
+
+# The model the office's two assistants run on today (the same small model as the two earlier demos),
+# with the prompts that were tuned for it there (prompts/email-office.txt, prompts/docs-office.txt).
+retiring_model = "qwen2.5:1.5b"
+
+# Replacements to try, in this order, with no other change. The drill stops at the first one that fails
+# a gate (that is the regression it then fixes). Ones that pass are logged as "swap verified safe".
+candidates = ["llama3.2:1b", "granite3.3:8b", "qwen3:8b"]
+
+# How the fix is tried, in order, once a candidate fails:
+#  1. a prompt adjustment, written using the training and validation emails/documents only
+#     (prompts/<job>-<candidate>-fix.txt), checked on the validation split, then on the frozen test set;
+#  2. if that still fails a gate, a different replacement model with the original prompt.
+fallback_model = "qwen2.5:7b"
+
+[cloud]
+# Cloud comparison (run, with Rhine's OK): the same frozen test sets and the same prompts on Claude Haiku 5.5,
+# called through the Claude Code CLI in print mode (`claude -p`) rather than the raw API. Cost is computed from
+# the token counts at the vendor's list price (data/vendor_dates.toml).
+comparison_model = "claudecode/claude-haiku-5-5"
+
+# A cloud model version change, written but not run: it needs a Gemini API key.
+# gemini-3.1-flash-lite retires 2027-05-07 and Google names gemini-3.5-flash-lite as its replacement
+# (data/vendor_dates.toml). Estimate the cost first: python scripts/cloud_drill.py --estimate
+retiring_model = "gemini/gemini-3.1-flash-lite"
+replacement = "gemini/gemini-3.5-flash-lite"
+
+[fix_notes]
+# One plain-English line per prompt adjustment, used in the report and the write-up.
+"email-llama3.2_1b-fix" = "we rewrote its instructions as short, plain steps with the exact sentences each reply needs, and told it never to answer junk mail"
+"docs-llama3.2_1b-fix" = "we rewrote its instructions to say exactly how each column must look: plain numbers, dates as YYYY-MM-DD, and the customer being billed rather than the company at the top of the page"

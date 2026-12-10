@@ -1,0 +1,22 @@
+# The sample client. EVERYTHING HERE IS INVENTED. Keep the office name in step with
+# ai-business/project-plans/SHARED_FACTS.md (the shared made-up office used by all the demos).
+
+name = "Marlow & Finch Insurance Agency"
+area = "Harlow Springs, TN (an invented town)"
+staff = 14
+contact = "Teresa Okafor, office manager"
+provider = "Rhine, AI systems upkeep"   # who sends the report
+
+[plan]
+# Monthly upkeep plan the client is on. The plan's price is left out: public outputs show no prices.
+name = "Standard"
+
+[volume]
+# Assumed monthly volume for this size of office. Used to simulate the sample month and to put
+# test results in office terms. These are assumptions, not measurements.
+emails_per_workday = 55
+documents_per_workday = 18
+
+[watch]
+# Cloud models this office's other tools use. The report's "coming up" section lists their retirement dates.
+cloud_models = ["gpt-4o-mini-2024-07-18", "gemini-3.1-flash-lite"]

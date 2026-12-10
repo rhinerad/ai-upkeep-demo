@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI assistant status - Marlow &amp; Finch Insurance Agency (sample)</title>
+<style>
+body{font-family:Segoe UI,Helvetica,Arial,sans-serif;margin:0;background:#f6f7f9;color:#1d1d1f}
+main{max-width:880px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:30px 0 10px}
+.sub{color:#555;font-size:14px} .card{background:#fff;border:1px solid #e2e4e8;border-radius:8px;padding:6px 16px}
+table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:8px 6px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+td.t{white-space:nowrap;color:#444}
+th{color:#555;font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+.b{display:inline-block;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;min-width:52px;text-align:center}
+.big{font-size:20px;font-weight:600;margin:14px 0} .note{font-size:12.5px;color:#666;margin-top:24px}
+code{font-size:12.5px}
+</style></head><body><main>
+<h1>AI assistant status</h1>
+<div class="sub">Marlow &amp; Finch Insurance Agency &middot; sample office, invented data &middot; built from
+<code>results/history.jsonl</code> &middot; last event 2026-12-04 18:57</div>
+<div class="big"><span class="b" style="background:#1a7f37">OK</span> &nbsp;Overall: all checks passing</div>
+<h2>What is running now</h2><div class="card"><table><tr><th>Assistant</th><th>Model</th><th>Prompt</th></tr>
+<tr><td>Email sorting assistant</td><td><code>qwen2.5:7b</code></td><td><code>email-office</code></td></tr>
+<tr><td>Paperwork-to-spreadsheet assistant</td><td><code>qwen2.5:7b</code></td><td><code>docs-office</code></td></tr>
+</table></div>
+<h2>Daily checks</h2><div class='card'><table><tr><th></th><th>Check</th><th>Result</th><th>When</th></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Model answering (email)</td><td>qwen2.5:7b answered in 2.89 s</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Model answering (docs)</td><td>qwen2.5:7b answered in 3.04 s</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Mailbox folder reachable</td><td>3 files readable</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Documents folder reachable</td><td>3 files readable</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Disk space</td><td>57.6% free (8587 GB)</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Model spend against budget</td><td>$0.06 of $25.00 (0.2%)</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Weekly spot-check (20 items)</td><td>18 of 20 passed (graded against the answer key)</td><td class='t'>2026-12-04 17:32</td></tr>
+</table></div>
+<h2>On-premises machine</h2><div class='card'><table><tr><th></th><th>Check</th><th>Result</th><th>When</th></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Graphics card temperature</td><td>28 C now (amber from 80 C)</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Graphics card memory</td><td>0.0 of 15.9 GB in use</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Graphics driver version</td><td>621.47</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Model server version</td><td>Ollama 0.40.11</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Disk space</td><td>57.6% free (8587 GB)</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Backup restores</td><td>9 files backed up, all read back intact</td><td class='t'>2026-12-04 17:35</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td>Computer memory</td><td>18 of 31 GB in use</td><td class='t'>2026-12-04 17:35</td></tr>
+</table></div>
+<h2>Quality gates, every test run</h2><div class='card'><table><tr><th></th><th>When</th><th>Assistant</th><th>Model and prompt</th><th>Gates</th></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 14:48</td><td>Email sorting assistant</td><td><code>qwen2.5:1.5b</code><br><code>email-office</code></td><td>all passed</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 14:57</td><td>Paperwork-to-spreadsheet assistant</td><td><code>qwen2.5:1.5b</code><br><code>docs-office</code></td><td>all passed</td></tr>
+<tr><td><span class="b" style="background:#c62828">Problem</span></td><td class='t'>2026-12-04 15:05</td><td>Email sorting assistant</td><td><code>llama3.2:1b</code><br><code>email-office</code></td><td>Emails sorted into the right pile: 55% (old model: 67.5%); Draft replies that follow the office rules: 25% (old model: 50%)</td></tr>
+<tr><td><span class="b" style="background:#c62828">Problem</span></td><td class='t'>2026-12-04 15:16</td><td>Paperwork-to-spreadsheet assistant</td><td><code>llama3.2:1b</code><br><code>docs-office</code></td><td>Documents with every field right: 12.5% (old model: 81.2%); Rows that would break the spreadsheet: 58 (old model: 0)</td></tr>
+<tr><td><span class="b" style="background:#c62828">Problem</span></td><td class='t'>2026-12-04 16:31</td><td>Email sorting assistant <i>(practice items)</i></td><td><code>llama3.2:1b</code><br><code>email-llama3.2_1b-fix</code></td><td>Emails sorted into the right pile: 52.5% (old model: 77.5%); Draft replies that follow the office rules: 10% (old model: 43.3%)</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 16:54</td><td>Email sorting assistant</td><td><code>qwen2.5:7b</code><br><code>email-office</code></td><td>all passed</td></tr>
+<tr><td><span class="b" style="background:#c62828">Problem</span></td><td class='t'>2026-12-04 17:06</td><td>Paperwork-to-spreadsheet assistant <i>(practice items)</i></td><td><code>llama3.2:1b</code><br><code>docs-llama3.2_1b-fix</code></td><td>Documents with every field right: 9.4% (old model: 75%); Rows that would break the spreadsheet: 6 (old model: 0)</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 17:32</td><td>Paperwork-to-spreadsheet assistant</td><td><code>qwen2.5:7b</code><br><code>docs-office</code></td><td>all passed</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 18:54</td><td>Email sorting assistant</td><td><code>claudecode/claude-haiku-5-5</code><br><code>email-office</code></td><td>all passed</td></tr>
+<tr><td><span class="b" style="background:#1a7f37">OK</span></td><td class='t'>2026-12-04 18:57</td><td>Paperwork-to-spreadsheet assistant</td><td><code>claudecode/claude-haiku-5-5</code><br><code>docs-office</code></td><td>all passed</td></tr>
+</table></div>
+<h2>Model changes</h2><div class='card'><table><tr><th>When</th><th>What happened</th></tr>
+<tr><td class='t'>2026-12-04 14:57</td><td>Approved setup: <code>qwen2.5:1.5b</code></td></tr>
+<tr><td class='t'>2026-12-04 14:57</td><td>Replacement <code>llama3.2:1b</code> staged on the test bench (old model still live)</td></tr>
+<tr><td class='t'>2026-12-04 15:16</td><td><span class="b" style="background:#c62828">Problem</span> Gate failed for Email sorting assistant, Paperwork-to-spreadsheet assistant: change held back</td></tr>
+<tr><td class='t'>2026-12-04 17:32</td><td><span class="b" style="background:#1a7f37">OK</span> Fixed setup passed every gate and went live: Email sorting assistant on <code>qwen2.5:7b</code>, Paperwork-to-spreadsheet assistant on <code>qwen2.5:7b</code></td></tr>
+</table></div>
+<p class="note">Sample page for a made-up office. The check results are real runs of this repo's scripts; the
+monthly volume in the report (December 2026) is simulated. Green = OK, amber = watch, red = act now.</p>
+</main></body></html>

@@ -1,0 +1,33 @@
+{
+ "checked_prices_on": "2026-12-04",
+ "runs": [
+  {
+   "model": "gemini/gemini-3.1-flash-lite",
+   "job": "email",
+   "items": 81,
+   "est_cost": 0.0461
+  },
+  {
+   "model": "gemini/gemini-3.1-flash-lite",
+   "job": "docs",
+   "items": 81,
+   "est_cost": 0.0597
+  },
+  {
+   "model": "gemini/gemini-3.5-flash-lite",
+   "job": "email",
+   "items": 81,
+   "est_cost": 0.0626
+  },
+  {
+   "model": "gemini/gemini-3.5-flash-lite",
+   "job": "docs",
+   "items": 81,
+   "est_cost": 0.0791
+  }
+ ],
+ "estimate_one_pass": 0.25,
+ "estimate_with_fix_round": 0.49,
+ "cap": 10.0,
+ "note": "Estimate from the local models' token counts; cloud tokenizers differ, so treat it as rough."
+}

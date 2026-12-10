@@ -1,0 +1,135 @@
+{
+ "retiring_model": "qwen2.5:1.5b",
+ "candidates_tried": [
+  "llama3.2:1b"
+ ],
+ "regression_model": "llama3.2:1b",
+ "jobs": {
+  "email": [
+   {
+    "stage": "Before (qwen2.5:1.5b)",
+    "passed": true,
+    "gates": {
+     "category_accuracy": 67.5,
+     "urgent_missed": 6,
+     "replies_pass_rules": 50.0,
+     "unparseable": 0
+    },
+    "seconds_per_item": 3.173
+   },
+   {
+    "stage": "Swap to llama3.2:1b",
+    "passed": false,
+    "gates": {
+     "category_accuracy": 55.0,
+     "urgent_missed": 6,
+     "replies_pass_rules": 25.0,
+     "unparseable": 0
+    },
+    "seconds_per_item": 4.885
+   },
+   {
+    "stage": "Fix: different model (qwen2.5:7b)",
+    "passed": true,
+    "gates": {
+     "category_accuracy": 86.2,
+     "urgent_missed": 0,
+     "replies_pass_rules": 95.0,
+     "unparseable": 0
+    },
+    "seconds_per_item": 13.027
+   },
+   {
+    "stage": "Prompt adjustment (llama3.2:1b), practice items only",
+    "passed": false,
+    "validation_no_correction": 5.0,
+    "validation_old_model": 42.5
+   }
+  ],
+  "docs": [
+   {
+    "stage": "Before (qwen2.5:1.5b)",
+    "passed": true,
+    "gates": {
+     "docs_all_right": 81.2,
+     "malformed_rows": 0,
+     "unparseable": 0
+    },
+    "seconds_per_item": 6.906
+   },
+   {
+    "stage": "Swap to llama3.2:1b",
+    "passed": false,
+    "gates": {
+     "docs_all_right": 12.5,
+     "malformed_rows": 58,
+     "unparseable": 0
+    },
+    "seconds_per_item": 7.547
+   },
+   {
+    "stage": "Fix: different model (qwen2.5:7b)",
+    "passed": true,
+    "gates": {
+     "docs_all_right": 95.0,
+     "malformed_rows": 0,
+     "unparseable": 0
+    },
+    "seconds_per_item": 19.03
+   },
+   {
+    "stage": "Prompt adjustment (llama3.2:1b), practice items only",
+    "passed": false,
+    "validation_no_correction": 9.4,
+    "validation_old_model": 75.0
+   }
+  ]
+ },
+ "minutes_swap_to_detection": 8.2,
+ "minutes_swap_to_fixed": 155.2,
+ "month_estimate": {
+  "email": {
+   "monthly_volume": 1240,
+   "no_correction_before": 40.0,
+   "no_correction_after_swap": 16.2,
+   "extra_items_needing_correction": 295,
+   "extra_urgent_missed": 0
+  },
+  "docs": {
+   "monthly_volume": 400,
+   "no_correction_before": 81.2,
+   "no_correction_after_swap": 6.2,
+   "extra_items_needing_correction": 300
+  }
+ },
+ "local_vs_cloud": {
+  "email": {
+   "no_correction": 77.5,
+   "seconds": 13.027,
+   "local_per_1000": 0.0383,
+   "cloud_measured": {
+    "model": "claude-haiku-5-5",
+    "no_correction": 86.2,
+    "passed_gates": true,
+    "seconds": 3.615,
+    "per_1000": 0.5875
+   },
+   "cloud_gpt-6-luna_per_1000": 0.163,
+   "cloud_gemini-3.5-flash-lite_per_1000": 0.566
+  },
+  "docs": {
+   "no_correction": 95.0,
+   "seconds": 19.03,
+   "local_per_1000": 0.045,
+   "cloud_measured": {
+    "model": "claude-haiku-5-5",
+    "no_correction": 100.0,
+    "passed_gates": true,
+    "seconds": 2.808,
+    "per_1000": 0.645
+   },
+   "cloud_gpt-6-luna_per_1000": 0.279,
+   "cloud_gemini-3.5-flash-lite_per_1000": 0.961
+  }
+ }
+}

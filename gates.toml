@@ -1,0 +1,13 @@
+# Pass/fail gates for each office job. A new model or prompt goes live only if every gate passes.
+# Each gate compares the new run with the approved baseline run of the same job on the same frozen test set.
+
+[email]   # Email sorting assistant
+category_accuracy  = { max_drop = 3.0 }  # sorting may not fall more than 3 points (about 2 emails of 80)
+urgent_missed      = { max_rise = 0 }    # an urgent job (burst pipe, gas smell) missed must never go up
+replies_pass_rules = { max_drop = 5.0 }  # draft replies that follow the office rules
+unparseable        = { max = 0 }         # every answer must be readable
+
+[docs]    # Paperwork-to-spreadsheet assistant
+docs_all_right = { max_drop = 2.0 }      # documents fully right may not fall more than 2 points
+malformed_rows = { max = 0 }             # zero rows that would break the spreadsheet
+unparseable    = { max = 0 }

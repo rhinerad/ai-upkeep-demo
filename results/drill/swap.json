@@ -1,0 +1,168 @@
+{
+ "from": "qwen2.5:1.5b",
+ "tried": [
+  {
+   "model": "llama3.2:1b",
+   "swapped_at": "2026-12-04T14:57:03-05:00",
+   "jobs": {
+    "email": {
+     "run": {
+      "time": "2026-12-04T15:05:17-05:00",
+      "kind": "test_run",
+      "step": "swap",
+      "note": "replacement candidate llama3.2:1b, prompt unchanged",
+      "run_id": "20261204-145703-email-llama3.2_1b",
+      "started": "2026-12-04T14:57:03-05:00",
+      "task": "email",
+      "model": "llama3.2:1b",
+      "model_build": "baf6a787fdff",
+      "prompt": "email-office",
+      "prompt_sha": "ba8c3c2d2b59",
+      "split": "test",
+      "scores": {
+       "items": 80,
+       "category_accuracy": 55.0,
+       "urgent_missed": 6,
+       "urgent_items": 20,
+       "replies_pass_rules": 25.0,
+       "spam_answered": 20,
+       "unparseable": 0,
+       "no_correction": 16.2
+      },
+      "seconds_per_item": 4.885,
+      "total_seconds": 464.8,
+      "tokens_in_per_item": 1516,
+      "tokens_out_per_item": 127,
+      "device": "cpu",
+      "watts": 65,
+      "watts_source": "assumed (costs.toml)",
+      "gpu_mean_watts": 135.0,
+      "gpu_max_temp_c": 63.12,
+      "local_cost_per_1000": 0.0136,
+      "cloud_cost": null,
+      "cloud_cost_per_1000": null
+     },
+     "gates": [
+      {
+       "metric": "category_accuracy",
+       "label": "Emails sorted into the right pile",
+       "unit": "%",
+       "baseline": 67.5,
+       "now": 55.0,
+       "limit": "no more than 3 points below 67.5%",
+       "passed": false
+      },
+      {
+       "metric": "urgent_missed",
+       "label": "Urgent jobs missed",
+       "unit": "count",
+       "baseline": 6,
+       "now": 6,
+       "limit": "must not rise above 6",
+       "passed": true
+      },
+      {
+       "metric": "replies_pass_rules",
+       "label": "Draft replies that follow the office rules",
+       "unit": "%",
+       "baseline": 50.0,
+       "now": 25.0,
+       "limit": "no more than 5 points below 50%",
+       "passed": false
+      },
+      {
+       "metric": "unparseable",
+       "label": "Answers the system could not read",
+       "unit": "count",
+       "baseline": 0,
+       "now": 0,
+       "limit": "at most 0",
+       "passed": true
+      }
+     ],
+     "passed": false
+    },
+    "docs": {
+     "run": {
+      "time": "2026-12-04T15:16:17-05:00",
+      "kind": "test_run",
+      "step": "swap",
+      "note": "replacement candidate llama3.2:1b, prompt unchanged",
+      "run_id": "20261204-150517-docs-llama3.2_1b",
+      "started": "2026-12-04T15:05:17-05:00",
+      "task": "docs",
+      "model": "llama3.2:1b",
+      "model_build": "baf6a787fdff",
+      "prompt": "docs-office",
+      "prompt_sha": "0f1d4e256215",
+      "split": "test",
+      "scores": {
+       "items": 80,
+       "docs_all_right": 12.5,
+       "field_accuracy": 65.8,
+       "malformed_rows": 58,
+       "unparseable": 0,
+       "no_correction": 6.2,
+       "per_field": {
+        "doc_type": 83.8,
+        "document_number": 93.8,
+        "date": 47.5,
+        "customer_name": 41.2,
+        "service_address": 92.5,
+        "po_number": 75.0,
+        "subtotal": 48.8,
+        "tax": 60.0,
+        "total": 50.0
+       }
+      },
+      "seconds_per_item": 7.547,
+      "total_seconds": 645.7,
+      "tokens_in_per_item": 2061,
+      "tokens_out_per_item": 118,
+      "device": "cpu",
+      "watts": 65,
+      "watts_source": "assumed (costs.toml)",
+      "gpu_mean_watts": 149.8,
+      "gpu_max_temp_c": 66.62,
+      "local_cost_per_1000": 0.0189,
+      "cloud_cost": null,
+      "cloud_cost_per_1000": null
+     },
+     "gates": [
+      {
+       "metric": "docs_all_right",
+       "label": "Documents with every field right",
+       "unit": "%",
+       "baseline": 81.2,
+       "now": 12.5,
+       "limit": "no more than 2 points below 81.2%",
+       "passed": false
+      },
+      {
+       "metric": "malformed_rows",
+       "label": "Rows that would break the spreadsheet",
+       "unit": "count",
+       "baseline": 0,
+       "now": 58,
+       "limit": "at most 0",
+       "passed": false
+      },
+      {
+       "metric": "unparseable",
+       "label": "Answers the system could not read",
+       "unit": "count",
+       "baseline": 0,
+       "now": 0,
+       "limit": "at most 0",
+       "passed": true
+      }
+     ],
+     "passed": false
+    }
+   },
+   "passed": false,
+   "checked_at": "2026-12-04T15:16:17-05:00"
+  }
+ ],
+ "regression": "llama3.2:1b"
+}
